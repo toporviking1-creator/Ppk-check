@@ -9,7 +9,6 @@ import { defaultQuality, type Quality } from './render/post';
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const screen = document.getElementById('start')!;
 let game: Game | null = null;
-let wasLocked = false;
 
 
 const assetsReady = loadAssets();
@@ -53,20 +52,4 @@ showSquadSelect(screen, { get: () => quality, set: (q) => { quality = q; localSt
     showPause(screen, () => { g.paused = false; goFullscreen(); });
   };
   game.start();
-  if (!coarse) game.kbm.lock();
-});
-
-canvas.addEventListener('mousedown', () => {
-  if (game && game.running && !game.paused && !game.input.pointerLocked && !game.planning.active) game.kbm.lock();
-});
-
-// Пауза при потере захвата мыши (Esc), кроме режима планирования.
-document.addEventListener('pointerlockchange', () => {
-  const locked = document.pointerLockElement === canvas;
-  if (locked) { wasLocked = true; return; }
-  const g = game;
-  if (!g || !wasLocked || !g.running || g.ended || g.planning.active || g.paused) return;
-  g.paused = true;
-  g.input.releaseAll();
-  showPause(screen, () => { g.paused = false; g.kbm.lock(); });
 });

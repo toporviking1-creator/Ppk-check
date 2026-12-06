@@ -9,7 +9,34 @@ export class Effects {
   private tracerMat = new THREE.LineBasicMaterial({ color: 0xfff1a8, transparent: true });
   private ringGeo = new THREE.RingGeometry(0.92, 1, 48);
 
+  private bloodTex: THREE.CanvasTexture | null = null;
+  private decals: THREE.Mesh[] = [];
   constructor(private scene: THREE.Scene) {}
+
+  /** Пятно крови на земле (остаётся). */
+  blood(p: V3) {
+    if (!this.bloodTex) {
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const x = c.getContext('2d')!;
+      for (let i = 0; i < 26; i++) {
+        const r = i === 0 ? 30 : 4 + Math.random() * 12;
+        const a = Math.random() * Math.PI * 2, d = i === 0 ? 0 : 14 + Math.random() * 38;
+        x.fillStyle = `rgba(${90 + Math.random() * 40},${8 + Math.random() * 10},${6},${0.85})`;
+        x.beginPath(); x.arc(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, r, 0, Math.PI * 2); x.fill();
+      }
+      this.bloodTex = new THREE.CanvasTexture(c);
+      this.bloodTex.colorSpace = THREE.SRGBColorSpace;
+    }
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: this.bloodTex, transparent: true, roughness: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    m.rotation.set(-Math.PI / 2, 0, Math.random() * Math.PI * 2);
+    const s = 1.3 + Math.random() * 0.6;
+    m.scale.set(s, s, 1);
+    m.position.set(p.x, (p.y ?? 0) + 0.03, p.z);
+    m.receiveShadow = true;
+    this.scene.add(m);
+    this.decals.push(m);
+    if (this.decals.length > 30) { const o = this.decals.shift()!; this.scene.remove(o); o.geometry.dispose(); }
+  }
 
   tracer(a: V3, b: V3, color = 0xfff1a8) {
     const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(a.x, a.y, a.z), new THREE.Vector3(b.x, b.y, b.z)]);

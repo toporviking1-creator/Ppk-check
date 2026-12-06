@@ -39,7 +39,6 @@ export class PlanningMode {
     this.left = PLAN_LIMIT;
     g.input.releaseAll();
     g.player.aiming = false;
-    g.kbm.unlock();
     if (g.heroes[this.selected]?.isPlayer || g.heroes[this.selected]?.life !== 'ok') this.selectFirst();
     g.hud.planbar.classList.remove('hidden');
     sfx.click();
@@ -53,7 +52,6 @@ export class PlanningMode {
     if (g.orders.radial.open) g.orders.radial.cancel();
     g.hud.planbar.classList.add('hidden');
     if (reason) g.hud.toast(reason, 'warn', 2.5);
-    g.kbm.lock();
   }
 
   private selectFirst() {

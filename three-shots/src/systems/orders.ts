@@ -101,7 +101,8 @@ export class OrderController {
       }
     }
     if (this.radial.open) {
-      this.radial.moveBy(inp.look.dx, inp.look.dy);
+      if (inp.touchActive) this.radial.moveBy(inp.look.dx, inp.look.dy);
+      else this.radial.setPointer(((inp.pointer.x + 1) / 2) * window.innerWidth, ((1 - inp.pointer.y) / 2) * window.innerHeight);
       if (inp.wheel) this.radial.cycleCond(inp.wheel);
       if (inp.wasPressed('hero1')) this.radial.pickRecipient(0);
       if (inp.wasPressed('hero2')) this.radial.pickRecipient(1);
@@ -135,7 +136,10 @@ export class OrderController {
     const tt = t.enemy ? `Цель: ${t.enemy.name}` : `Точка: ${dist(g.player.pos, t.point).toFixed(0)} м`;
     const extra = ch === 'whistle' ? '<br><span style="font-size:12px">свист слышат бандиты в 30 м</span>'
       : ch === 'shout' ? '<br><span style="font-size:12px">на крик сбегутся бандиты в 60 м</span>' : '';
-    this.radial.show(window.innerWidth / 2, window.innerHeight / 2, CHANNELS[ch].label, tt + extra +
+    const inp = g.input;
+    const cx = inp.touchActive ? window.innerWidth / 2 : ((inp.pointer.x + 1) / 2) * window.innerWidth;
+    const cy = inp.touchActive ? window.innerHeight / 2 : ((1 - inp.pointer.y) / 2) * window.innerHeight;
+    this.radial.show(cx, cy, CHANNELS[ch].label, tt + extra +
       (g.input.touchActive ? '' : '<br><span style="font-size:12px">колесо — когда · 1/2/3 — кому</span>'), bots, g.heroes.map((h) => h.def.title), this.activeZone() !== null);
   }
 

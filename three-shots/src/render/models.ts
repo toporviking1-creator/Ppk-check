@@ -182,6 +182,26 @@ export class CharacterModel {
   private frame = Math.floor(Math.random() * 3);
   private armed: boolean;
   private height: number;
+  /** Силуэт сквозь стены (виден, когда персонаж закрыт геометрией). */
+  addXray(color: number) {
+    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.42, depthWrite: false, depthFunc: THREE.GreaterDepth });
+    // Сдвигаем силуэт к камере: на открытом месте его закрывает само тело, за стеной — виден.
+    mat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n mvPosition.xyz += normalize(-mvPosition.xyz) * 0.75; gl_Position = projectionMatrix * mvPosition;');
+    };
+    const list: THREE.SkinnedMesh[] = [];
+    this.obj.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh && m.visible) list.push(m); });
+    for (const m of list) {
+      const x = new THREE.SkinnedMesh(m.geometry, mat);
+      x.bindMode = m.bindMode;
+      x.bind(m.skeleton, m.bindMatrix);
+      x.frustumCulled = false;
+      x.renderOrder = 6;
+      x.castShadow = false;
+      x.position.copy(m.position); x.quaternion.copy(m.quaternion); x.scale.copy(m.scale);
+      m.parent?.add(x);
+    }
+  }
   /** Позы костей до приседа — восстанавливаем перед обновлением миксера. */
   private saved: { bone: THREE.Bone; p: THREE.Vector3; q: THREE.Quaternion }[] = [];
 

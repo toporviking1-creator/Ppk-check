@@ -5,17 +5,17 @@ import type { Box } from '../world/collision';
 import type { Enemy } from '../entities/enemy';
 
 const COL = {
-  bg: 'rgba(8,11,13,0.78)',
-  grid: 'rgba(95,227,255,0.07)',
-  building: 'rgba(214,201,176,0.30)',
-  buildingEdge: 'rgba(240,230,210,0.55)',
-  low: 'rgba(214,201,176,0.16)',
-  hero: '#ffb547',
-  bot: '#5fe3ff',
-  down: '#ff4d3d',
-  enemy: ['#f2efe8', '#ffd84d', '#ff9a3d', '#ff4d3d'],
-  exit: '#5fe3ff',
-  prisoner: '#7dff9a',
+  bg: '#d9bf8c',
+  grid: 'rgba(90,55,20,0.12)',
+  building: 'rgba(110,70,35,0.75)',
+  buildingEdge: 'rgba(60,32,10,0.9)',
+  low: 'rgba(110,70,35,0.35)',
+  hero: '#fff3d6',
+  bot: '#1aa6c4',
+  down: '#d8301c',
+  enemy: ['#5a3a1c', '#d99a10', '#e0661a', '#d8301c'],
+  exit: '#1a8fb0',
+  prisoner: '#3f9a2a',
 };
 
 export class Minimap {
@@ -107,7 +107,7 @@ export class Minimap {
     // овраг
     {
       const pts = [tx(42, -60), tx(50, -60), tx(50, 60), tx(42, 60)];
-      g.fillStyle = 'rgba(0,0,0,0.55)';
+      g.fillStyle = 'rgba(70,40,15,0.6)';
       g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill();
       const br = [tx(41, -2.6), tx(51, -2.6), tx(51, 2.6), tx(41, 2.6)];
       g.fillStyle = COL.low;
@@ -148,7 +148,7 @@ export class Minimap {
       const [x, y] = tx(e.pos.x, e.pos.z);
       const lvl = e.life !== 'ok' ? -1 : e.state === 'combat' ? 3 : e.state === 'search' ? 2 : e.state === 'suspicious' ? 1 : 0;
       if (lvl < 0) {
-        g.strokeStyle = 'rgba(242,239,232,0.5)'; g.lineWidth = 1.5 * dpr;
+        g.strokeStyle = 'rgba(60,32,10,0.6)'; g.lineWidth = 1.5 * dpr;
         g.beginPath(); g.moveTo(x - 3 * dpr, y - 3 * dpr); g.lineTo(x + 3 * dpr, y + 3 * dpr); g.moveTo(x + 3 * dpr, y - 3 * dpr); g.lineTo(x - 3 * dpr, y + 3 * dpr); g.stroke();
         continue;
       }
@@ -157,7 +157,7 @@ export class Minimap {
       const vx = Math.sin(ang), vz = Math.cos(ang);
       const dirx = vx * rx + vz * rz, diry = -(vx * fx + vz * fz);
       const a0 = Math.atan2(diry, dirx);
-      g.fillStyle = lvl ? 'rgba(255,77,61,0.22)' : 'rgba(242,239,232,0.13)';
+      g.fillStyle = lvl ? 'rgba(255,77,61,0.22)' : 'rgba(60,32,10,0.13)';
       g.beginPath(); g.moveTo(x, y); g.arc(x, y, 9 * s, a0 - 0.6, a0 + 0.6); g.closePath(); g.fill();
       g.fillStyle = COL.enemy[lvl];
       g.beginPath(); g.arc(x, y, 3.6 * dpr, 0, Math.PI * 2); g.fill();
@@ -181,14 +181,14 @@ export class Minimap {
     });
     g.restore();
     // рамка с уголками
-    g.strokeStyle = 'rgba(242,239,232,0.35)'; g.lineWidth = dpr;
+    g.strokeStyle = 'rgba(60,32,10,0.45)'; g.lineWidth = dpr;
     g.strokeRect(0.5, 0.5, W - 1, W - 1);
     g.strokeStyle = COL.hero; g.lineWidth = 2 * dpr;
     const L = W * 0.12;
     for (const [x, y, sx, sy] of [[0, 0, 1, 1], [W, 0, -1, 1], [0, W, 1, -1], [W, W, -1, -1]]) {
       g.beginPath(); g.moveTo(x + sx * L, y + sy); g.lineTo(x + sx, y + sy); g.lineTo(x + sx, y + sy * L); g.stroke();
     }
-    g.fillStyle = 'rgba(242,239,232,0.7)';
+    g.fillStyle = 'rgba(60,32,10,0.8)';
     g.font = `${10 * dpr}px Bahnschrift, 'Roboto Condensed', 'Arial Narrow', sans-serif`;
     g.fillText(`${range * 2} М`, 6 * dpr, W - 6 * dpr);
     this.drawCompass(game);

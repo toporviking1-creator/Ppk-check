@@ -21,7 +21,7 @@ export function defaultQuality(): Quality {
 const GradeShader = {
   uniforms: {
     tDiffuse: { value: null },
-    vignette: { value: 0.9 },
+    vignette: { value: 0.75 },
     hurt: { value: 0 },
     plan: { value: 0 },
     slow: { value: 0 },
@@ -38,11 +38,11 @@ const GradeShader = {
     void main() {
       vec3 c = texture2D(tDiffuse, vUv).rgb;
       // мягкая S-кривая
-      c = mix(c, c * c * (3.0 - 2.0 * c), 0.22);
+      c = mix(c, c * c * (3.0 - 2.0 * c), 0.18);
       float l = dot(c, vec3(0.299, 0.587, 0.114));
-      // сплит-тонинг: тени в бирюзу, света в тёплое
-      c += mix(vec3(-0.012, 0.004, 0.03), vec3(0.025, 0.008, -0.02), smoothstep(0.15, 0.85, l));
-      c = mix(vec3(l), c, 1.06);
+      // тёплый «вестерн»-тон: тени в коричневый, света в золото
+      c += mix(vec3(0.01, -0.004, -0.02), vec3(0.03, 0.012, -0.025), smoothstep(0.15, 0.85, l));
+      c = mix(vec3(l), c, 1.14);
       vec2 d = vUv - 0.5;
       float r2 = dot(d, d);
       // тактический режим (планирование): холодный монохром + сетка-скан
@@ -78,7 +78,7 @@ export class RenderPipeline {
   plan = 0;
   slow = 0;
   /** Направление на солнце (от земли). */
-  static readonly SUN_DIR = new THREE.Vector3(-60, 20, 22).normalize();
+  static readonly SUN_DIR = new THREE.Vector3(0.62, 1.15, 0.42).normalize();
   private shadowExtent = 34;
 
   constructor(readonly renderer: THREE.WebGLRenderer, readonly scene: THREE.Scene, readonly camera: THREE.PerspectiveCamera, quality: Quality) {
@@ -94,14 +94,15 @@ export class RenderPipeline {
     const env = pm.fromEquirectangular(getAssets().hdr).texture;
     pm.dispose();
     scene.environment = env;
-    scene.environmentIntensity = 0.55;
+    scene.environmentIntensity = 0.32;
     scene.background = null;
-    scene.fog = new THREE.Fog(0xc98762, 55, 330);
+    scene.fog = new THREE.Fog(0xe9cfa4, 70, 300);
     scene.add(makeSky());
 
-    this.hemi = new THREE.HemisphereLight(0x8a90d8, 0x7a4a2c, 0.55);
+    // Яркий тёплый день: высокое солнце, голубоватое небо, тёплый отражённый свет от песка.
+    this.hemi = new THREE.HemisphereLight(0xc4dcff, 0xc0935f, 1.05);
     scene.add(this.hemi);
-    this.sun = new THREE.DirectionalLight(0xffa25a, 3.4);
+    this.sun = new THREE.DirectionalLight(0xffeccc, 3.1);
     this.sun.castShadow = true;
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.04;
@@ -122,7 +123,7 @@ export class RenderPipeline {
     this.minDpr = q === 'low' ? 0.6 : 0.75;
     this.dpr = Math.min(this.maxDpr, q === 'medium' ? 1.25 : this.maxDpr);
     const size = q === 'high' ? 2048 : 1024;
-    this.shadowExtent = q === 'high' ? 40 : 30;
+    this.shadowExtent = q === 'high' ? 34 : 28;
     const sc = this.sun.shadow.camera;
     sc.left = -this.shadowExtent; sc.right = this.shadowExtent; sc.top = this.shadowExtent; sc.bottom = -this.shadowExtent;
     sc.near = 1; sc.far = 220;
@@ -138,7 +139,7 @@ export class RenderPipeline {
       const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: q === 'high' ? 4 : 2 });
       const comp = new EffectComposer(this.renderer, rt);
       comp.addPass(new RenderPass(this.scene, this.camera));
-      this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.5, 0.92);
+      this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.28, 0.45, 0.95);
       comp.addPass(this.bloom);
       comp.addPass(new OutputPass());
       this.grade = new ShaderPass(GradeShader);
@@ -198,8 +199,8 @@ export class RenderPipeline {
 function makeSky(): THREE.Mesh {
   const R = 380;
   const geo = new THREE.SphereGeometry(R, 32, 16);
-  const top = new THREE.Color(0x1f2a5c), mid = new THREE.Color(0xa65a78), hor = new THREE.Color(0xffa257), low = new THREE.Color(0xb87556);
-  const sunC = new THREE.Color(0xffd08a);
+  const top = new THREE.Color(0x5d93cf), mid = new THREE.Color(0xa9c7e6), hor = new THREE.Color(0xf2dcb4), low = new THREE.Color(0xd9b98a);
+  const sunC = new THREE.Color(0xfff2d6);
   const sd = RenderPipeline.SUN_DIR;
   const pos = geo.getAttribute('position');
   const colors: number[] = [];
@@ -223,7 +224,7 @@ function makeSky(): THREE.Mesh {
   const disc = new THREE.Mesh(new THREE.CircleGeometry(11, 32), discMat);
   disc.position.copy(sd).multiplyScalar(R * 0.95);
   disc.lookAt(0, 0, 0);
-  m.add(disc);
+  void disc; // днём солнце высоко и в кадр не попадает
   // гало
   const hc = document.createElement('canvas');
   hc.width = hc.height = 128;
@@ -234,7 +235,7 @@ function makeSky(): THREE.Mesh {
   const halo = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(hc), transparent: true, fog: false, depthWrite: false, blending: THREE.AdditiveBlending }));
   halo.position.copy(sd).multiplyScalar(R * 0.94);
   halo.lookAt(0, 0, 0);
-  m.add(halo);
+  void halo;
   m.renderOrder = -1;
   m.frustumCulled = false;
   m.onBeforeRender = (_r, _s, cam) => { m.position.copy(cam.position); };

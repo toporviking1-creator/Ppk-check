@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import type { Game } from '../game';
 import type { Character } from '../entities/character';
+import type { Hero } from '../entities/hero';
+import { ICONS } from './icons';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', parent?: HTMLElement, html = '') => {
   const e = document.createElement(tag);
@@ -14,10 +16,10 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', parent?: HT
 export const HINTS_HTML = `
 <h4>Движение</h4>
 <kbd>WASD</kbd>ходьба <kbd>Shift</kbd>бег <kbd>C</kbd>присед<br>
-<kbd>Space</kbd>укрытие у стены <kbd>Q</kbd>сменить плечо<br>
+<kbd>Space</kbd>укрытие у стены <kbd>Q</kbd>повернуть камеру<br>
 <kbd>E</kbd>взаимодействие: нести тело, поднять, освободить
 <h4>Бой</h4>
-<kbd>ПКМ</kbd>прицел <kbd>ЛКМ</kbd>выстрел<br>
+Мышь — куда смотреть · <kbd>ПКМ</kbd>прицел с лучом · <kbd>ЛКМ</kbd>выстрел<br>
 <kbd>V</kbd>ближняя атака <kbd>B</kbd>оглушить<br>
 <kbd>R</kbd>способность <kbd>T</kbd>силок (Следопыт)
 <h4>Отряд</h4>
@@ -27,21 +29,23 @@ export const HINTS_HTML = `
 <kbd>Y</kbd>выстрел в воздух — «Начали!»<br>
 <kbd>Z</kbd>метка зоны · <kbd>Tab</kbd>«Затаив дыхание»
 <h4>Прочее</h4>
-<kbd>X</kbd>(держать) конусы зрения <kbd>I</kbd>скрыть подсказки`;
+<kbd>X</kbd>(держать) конусы зрения <kbd>Esc</kbd>пауза <kbd>I</kbd>скрыть подсказки`;
 
 export const TOUCH_HINTS_HTML = `
 <h4>Движение</h4>
-Левый палец — стик (дальше от центра — бег) · правый — свайп камеры
+Левый палец — стик (дальше от центра — быстрее) · кнопки рядом: бег и присед
 <h4>Бой</h4>
-<kbd>ОГОНЬ</kbd>выстрел (можно вести пальцем) <kbd>ПРИЦЕЛ</kbd>вкл/выкл<br>
-<kbd>УДАР</kbd><kbd>ОГЛУШИТЬ</kbd><kbd>ДЕЙСТВИЕ</kbd>появляются по ситуации
+Большая кнопка с оружием — <b>веди палец</b>, чтобы навести красный луч, <b>отпусти</b> — выстрел.
+Короткий тап по ней — выстрел в ближайшего видимого врага<br>
+Свободное ведение пальцем справа — просто прицелиться<br>
+Кулак, звезда, рука появляются рядом, когда можно ударить, оглушить или взаимодействовать
 <h4>Отряд</h4>
-Тап по портрету — сменить героя<br>
-Держать <kbd>ЖЕСТ</kbd><kbd>СВИСТ</kbd><kbd>КРИК</kbd> и вести палец — меню приказа; в меню тап по «Когда» и по героям<br>
-Коротко <kbd>СВИСТ</kbd>сигнал · <kbd>КРИК</kbd>окрик · <kbd>В ВОЗДУХ</kbd>«Начали!»<br>
-<kbd>ДЫХАНИЕ</kbd>«Затаив дыхание»: стик — сдвиг карты, касание карты — приказ
+Тап по медальону героя — сменить героя<br>
+Держать жест / свист / крик (справа) и вести палец — меню приказа<br>
+Песочные часы — «Затаив дыхание»: стик — сдвиг карты, касание карты — приказ<br>
+<b>•••</b> — зона, выстрел в воздух, обзор, поворот камеры
 <h4>Прочее</h4>
-Тап по миникарте — крупная карта · <kbd>ОБЗОР</kbd>конусы зрения`;
+Тап по миникарте — крупная карта · домик — пауза`;
 
 export class Hud {
   readonly root: HTMLElement;
@@ -50,6 +54,9 @@ export class Hud {
   private noiseBar: HTMLElement;
   private noiseText: HTMLElement;
   private alarm: HTMLElement;
+  private hpVal!: HTMLElement;
+  private timeVal!: HTMLElement;
+  private killVal!: HTMLElement;
   readonly objective: HTMLElement;
   readonly info: HTMLElement;
   readonly hints: HTMLElement;
@@ -73,18 +80,27 @@ export class Hud {
     this.labels.id = 'labels';
     this.portraits = el('div', '', this.root);
     this.portraits.id = 'portraits';
-    const noise = el('div', 'panel', this.root);
-    noise.id = 'noise';
-    this.noiseText = el('div', 'nt', noise, 'ШУМ: ТИХО');
-    this.noiseBar = el('i', '', el('div', 'bar', noise));
     const top = el('div', '', this.root);
     top.id = 'topcenter';
     this.alarm = el('div', 'calm', top, 'СПОКОЙНО');
     this.alarm.id = 'alarm';
     this.compassSlot = el('div', '', top);
     this.compassSlot.id = 'compassSlot';
-    this.objective = el('div', 'panel', this.root);
+    this.objective = el('div', '', this.root);
     this.objective.id = 'objective';
+    // Нижняя деревянная панель: здоровье, время, шум, счёт.
+    const bar = el('div', 'plank', this.root);
+    bar.id = 'bottombar';
+    const cell = (cls: string, icon: keyof typeof ICONS) => { const c = el('div', 'cell ' + cls, bar); el('span', 'bi', c, ICONS[icon]); return el('span', 'bv', c); };
+    this.hpVal = cell('c-hp', 'heart');
+    this.timeVal = cell('c-time', 'hourglass');
+    const noise = el('div', 'cell c-noise', bar);
+    noise.id = 'noise';
+    el('span', 'bi', noise, ICONS.shout);
+    const nb = el('div', 'nbox', noise);
+    this.noiseText = el('div', 'nt', nb, 'ТИХО');
+    this.noiseBar = el('i', '', el('div', 'bar', nb));
+    this.killVal = cell('c-kill', 'skull');
     const right = el('div', '', this.root);
     right.id = 'topright';
     this.mapSlot = el('div', '', right);
@@ -114,10 +130,18 @@ export class Hud {
   setNoise(radius: number) {
     const pct = Math.min(100, (radius / 12) * 100);
     this.noiseBar.style.width = pct + '%';
-    const word = radius <= 0.1 ? 'ТИХО' : radius < 2 ? 'ЕЛЕ СЛЫШНО' : radius < 6 ? 'СЛЫШНО РЯДОМ' : 'ГРОМКО';
-    const txt = `ШУМ · ${word} · ${radius.toFixed(0)} М`;
-    if (this.noiseText.textContent !== txt) this.noiseText.textContent = txt;
-    this.noiseBar.parentElement!.parentElement!.classList.toggle('loud', radius >= 6);
+    const word = radius <= 0.1 ? 'ТИХО' : radius < 2 ? 'ЕЛЕ СЛЫШНО' : radius < 6 ? `СЛЫШНО ${radius.toFixed(0)} М` : `ГРОМКО ${radius.toFixed(0)} М`;
+    if (this.noiseText.textContent !== word) this.noiseText.textContent = word;
+    this.noiseBar.closest('#noise')!.classList.toggle('loud', radius >= 6);
+  }
+
+  setBar(h: Hero, time: number, kills: number, left: number) {
+    const set = (e: HTMLElement, t: string) => { if (e.textContent !== t) e.textContent = t; };
+    set(this.hpVal, h.life === 'downed' ? `${Math.ceil(h.downedTimer)} С` : `${Math.max(0, Math.ceil(h.hp))}`);
+    this.hpVal.parentElement!.classList.toggle('low', h.hp / h.maxHp < 0.35 || h.life !== 'ok');
+    const t = Math.floor(time);
+    set(this.timeVal, `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`);
+    set(this.killVal, `${kills} / ${kills + left}`);
   }
 
   setAlarm(level: 0 | 1 | 2 | 3, extra = '') {
@@ -131,7 +155,8 @@ export class Hud {
     this.portraits.innerHTML = '';
     this.portraitEls = game.heroes.map((h, i) => {
       const p = el('div', 'portrait panel', this.portraits);
-      p.innerHTML = `<div class="top"><span class="key">${i + 1}</span><span class="role"></span><span class="status"></span></div>
+      const ic = h.def.role === 'gunslinger' ? ICONS.revolver : h.def.role === 'demolition' ? ICONS.dynamite : ICONS.bow;
+      p.innerHTML = `<div class="pic wood">${ic}<span class="key">${i + 1}</span><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18"/></svg></div><div class="top"><span class="role"></span><span class="status"></span></div>
         <div class="name"></div>
         <div class="bar hp"><i></i></div>
         <div class="row tr"><span>ДОВЕРИЕ</span><span class="tv"></span></div>
@@ -154,7 +179,9 @@ export class Hud {
       p.classList.toggle('active', active);
       p.classList.toggle('selected', game.planning.active && game.planning.selected === i);
       p.classList.toggle('down', h.life !== 'ok');
-      (p.querySelector('.hp > i') as HTMLElement).style.width = `${(Math.max(0, h.hp) / h.maxHp) * 100}%`;
+      const hpK = Math.max(0, h.hp) / h.maxHp;
+      (p.querySelector('.hp > i') as HTMLElement).style.width = `${hpK * 100}%`;
+      (p.querySelector('.ring circle') as SVGCircleElement).style.strokeDashoffset = `${113.1 * (1 - hpK)}`;
       const trust = game.bots.trustOf(h);
       (p.querySelector('.trust > i') as HTMLElement).style.width = `${trust}%`;
       const set = (sel: string, t: string) => { const e = p.querySelector(sel)!; if (e.textContent !== t) e.textContent = t; };

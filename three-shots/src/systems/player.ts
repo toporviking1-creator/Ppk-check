@@ -43,9 +43,9 @@ export function updatePlayer(game: Game, h: Hero, dt: number) {
     }
   }
 
-  const aiming = inp.isDown('aim') && !h.carrying;
+  const aiming = game.aim.active && !h.carrying;
   h.aiming = aiming;
-  if (aiming) speed = Math.min(speed, SPEED.walk * 0.6);
+  if (aiming) speed = Math.min(speed, SPEED.walk * 0.75);
 
   const moving = dir.lengthSq() > 0.01;
   if (moving) h.move(dir.x * speed * dt, dir.z * speed * dt, game.world);
@@ -54,7 +54,7 @@ export function updatePlayer(game: Game, h: Hero, dt: number) {
   if (h.cover) stickToCover(game, h);
 
   // Поворот модели.
-  if (aiming) h.turnTo(game.tpc.yaw, dt, 20);
+  if (aiming) h.turnTo(game.aim.yaw, dt, 20);
   else if (h.cover && !moving) h.turnTo(Math.atan2(h.cover.nx, h.cover.nz), dt, 8);
   else if (moving) h.turnTo(Math.atan2(dir.x, dir.z), dt, 12);
 

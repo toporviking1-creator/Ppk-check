@@ -1,7 +1,7 @@
 // Главный объект игры: сцена, мир, сущности, системы и игровой цикл.
 import * as THREE from 'three';
 import { Input, KeyboardMouseProvider } from './core/input';
-import { ThirdPersonCamera } from './core/camera';
+import { TopDownCamera } from './core/camera';
 import { sfx } from './core/audio';
 import { World } from './world/collision';
 import { NavGrid } from './world/nav';
@@ -19,12 +19,13 @@ import { Enemy, DIFFICULTY } from './entities/enemy';
 import { Prisoner } from './entities/prisoner';
 import { NoiseSystem } from './systems/noise';
 import { Effects } from './systems/effects';
-import { traceShot } from './systems/combat';
 import { OrderController, zoneName } from './systems/orders';
 import { AbilitySystem } from './systems/abilities';
 import { heroShoot, heroMelee, heroInteract, interactionHint, meleeTarget } from './systems/actions';
 import { TouchProvider } from './core/touch';
 import { Minimap } from './ui/minimap';
+import { AimSystem } from './systems/aim';
+import { windTime } from './world/vegetation';
 import type { Character } from './entities/character';
 import { dist } from './entities/character';
 
@@ -39,7 +40,7 @@ export class Game {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
   readonly camera: THREE.PerspectiveCamera;
-  readonly tpc: ThirdPersonCamera;
+  readonly tpc: TopDownCamera;
   readonly world = new World();
   readonly nav: NavGrid;
   readonly town: TownData;
@@ -55,6 +56,7 @@ export class Game {
   readonly orders: OrderController;
   readonly abilities: AbilitySystem;
   readonly prisoner: Prisoner;
+  private objectiveAt = 0;
   stats: Stats = { kills: 0, stuns: 0, alarms: 0, bodiesFound: 0, shotsFired: 0, ordersGiven: 0, ordersFailed: 0, refusals: 0 };
   /** Глобальная тревога: время начала (или -1). */
   alarmSince = -1;
@@ -76,6 +78,7 @@ export class Game {
   readonly pipe: RenderPipeline;
   readonly touch: TouchProvider;
   readonly minimap: Minimap;
+  readonly aim: AimSystem;
   /** Запрос паузы (кнопка на телефоне) — задаёт main. */
   onPauseRequest: (() => void) | null = null;
   private readonly dust: Dust;
@@ -87,7 +90,7 @@ export class Game {
   constructor(readonly canvas: HTMLCanvasElement, squad: HeroDef[]) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
     this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 420);
-    this.tpc = new ThirdPersonCamera(this.camera);
+    this.tpc = new TopDownCamera(this.camera);
     this.kbm = new KeyboardMouseProvider(this.input, canvas);
     this.touch = new TouchProvider(this.input);
     this.input.touchActive = matchMedia('(pointer: coarse)').matches;
@@ -104,6 +107,7 @@ export class Game {
       const s = this.town.spawn[i];
       h.pos.set(s.x, 0, s.z);
       h.yaw = Math.PI / 2;
+      h.model.addXray(0x7fe8ff);
       this.heroes.push(h);
     });
     this.heroes[0].isPlayer = true;
@@ -115,11 +119,12 @@ export class Game {
     this.orders = new OrderController(this);
     this.abilities = new AbilitySystem(this);
     this.planning = new PlanningMode(this);
+    this.aim = new AimSystem(this);
     this.hud.buildPortraits(this);
     this.minimap = new Minimap(this.hud.mapSlot, this.hud.compassSlot, this);
-    this.touch.freeMode = () => (this.planning.active ? 'pointer' : 'look');
+    this.touch.freeMode = () => (this.planning.active ? 'pointer' : 'aim');
     this.touch.onTap = (x, y) => this.onScreenTap(x, y);
-    this.hud.objective.innerHTML = '<b>ЗАДАЧА</b>Освободить пленника на складе';
+    this.hud.objective.innerHTML = '';
 
     window.addEventListener('resize', () => this.pipe.resize());
   }
@@ -148,6 +153,7 @@ export class Game {
       if (c.hp <= 0) {
         c.life = 'dead';
         c.carrying = null;
+        this.effects.blood(c.pos);
         if (source && source.team === 'hero' && !silent && amount < 999) this.stats.kills++;
       } else if (source && source.team === 'hero') {
         c.model.trigger('hit');
@@ -249,12 +255,11 @@ export class Game {
     const old = this.player;
     old.isPlayer = false;
     old.aiming = false;
-    this.touch.clearToggle('aim');
+    this.touch.clearToggle('sprint');
     this.playerIndex = i;
     h.isPlayer = true;
     this.bots.onControlChanged(old, h);
     this.abilities.cancelModes();
-    this.tpc.yaw = h.yaw;
     sfx.click();
     this.hud.toast(`Управление: ${h.def.title} — ${h.def.name}`);
   }
@@ -293,16 +298,14 @@ export class Game {
     this.realTime += realDt;
 
     if (inp.wasPressed('hints')) this.hud.hints.classList.toggle('hidden');
-    if (inp.wasPressed('pause') && inp.touchActive && !this.planning.active && !this.ended) { this.onPauseRequest?.(); return; }
+    if (inp.wasPressed('pause') && !this.planning.active && !this.ended) { this.onPauseRequest?.(); return; }
     this.planning.updateInput(realDt);
     if (!this.planning.active) this.orders.update();
     if (!this.planning.active && !this.orders.capturing) {
       if (inp.wasPressed('hero1')) this.switchTo(0);
       if (inp.wasPressed('hero2')) this.switchTo(1);
       if (inp.wasPressed('hero3')) this.switchTo(2);
-      if (inp.wasPressed('shoulder')) this.tpc.shoulder *= -1;
-      if (inp.touchActive) this.tpc.look(inp.look.dx * 1.9, inp.look.dy * 1.6);
-      else if (inp.pointerLocked) this.tpc.look(inp.look.dx, inp.look.dy);
+      if (inp.wasPressed('shoulder')) this.tpc.rotate(1);
     }
 
     this.timeScale = this.planning.active ? 0.05 : this.abilities.timeScale();
@@ -311,6 +314,7 @@ export class Game {
     this.pathBudget = 6;
 
     if (!this.planning.active) {
+      this.aim.update();
       updatePlayer(this, this.player, dt);
       this.updatePlayerActions();
     } else { this.player.speed = 0; this.player.noise = 0; }
@@ -340,9 +344,10 @@ export class Game {
     if (this.heroes.every((h) => h.life === 'dead')) return this.end(false, 'Погибли все три героя.');
     if (this.heroes.every((h) => h.life !== 'ok')) return this.end(false, 'Все герои выведены из строя — поднять некому.');
     const obj = pr.tied
-      ? '<b>ЗАДАЧА</b>Освободить пленника на складе'
-      : '<b>ЗАДАЧА</b>Увести пленника за мост — к голубому кольцу на востоке';
-    if (this.hud.objective.innerHTML !== obj) this.hud.objective.innerHTML = obj;
+      ? '<span class="big">Освободи пленника</span><small>он связан на складе</small>'
+      : '<span class="big">Уведи пленника за мост</span><small>к голубому кольцу на востоке</small>';
+    if (this.hud.objective.innerHTML !== obj) { this.hud.objective.innerHTML = obj; this.objectiveAt = this.realTime; }
+    this.hud.objective.classList.toggle('faded', this.realTime - this.objectiveAt > 9);
     if (!pr.tied && inExit(pr) && this.heroes.some((h) => h.life === 'ok' && inExit(h))) {
       this.end(true, 'Пленник спасён, отряд ушёл за мост.');
     }
@@ -365,37 +370,25 @@ export class Game {
     const inp = this.input, p = this.player;
     if (!p.active || this.orders.capturing) return;
     if (this.abilities.playerInput()) return;
-    if (inp.wasPressed('fire')) {
-      const aimPt = (inp.touchActive && this.assistTarget(p)) || this.aimPoint();
-      heroShoot(this, p, aimPt);
+    const shot = this.aim.consumeShot();
+    if (shot) {
+      p.yaw = Math.atan2(shot.target.x - p.pos.x, shot.target.z - p.pos.z);
+      const was = p.aiming;
+      p.aiming = was || shot.aimed;
+      heroShoot(this, p, shot.target);
+      p.aiming = was;
     }
     if (inp.wasPressed('melee')) heroMelee(this, p, 'kill');
     if (inp.wasPressed('stun')) heroMelee(this, p, 'stun');
     if (inp.wasPressed('interact')) heroInteract(this, p);
   }
 
-  /** Точка, на которую смотрит прицел (центр экрана). */
+  /** Точка прицела на земле (для приказов, зон, силков), не дальше range от героя. */
   aimPoint(range = 200): THREE.Vector3 {
-    const o = this.camera.position;
-    const d = new THREE.Vector3();
-    this.camera.getWorldDirection(d);
-    return traceShot(this, o, d, range, this.player).point;
-  }
-
-  /** Помощь в прицеливании на телефоне: враг рядом с перекрестием и в прямой видимости. */
-  private assistTarget(p: Hero): THREE.Vector3 | null {
-    const cone = p.aiming ? 0.07 : 0.11;
-    let best: THREE.Vector3 | null = null, bd = cone;
-    const v = new THREE.Vector3();
-    for (const e of this.enemies) {
-      if (!e.active || dist(e.pos, p.pos) > p.def.weapon.range) continue;
-      const c = e.chest();
-      v.set(c.x, c.y, c.z).project(this.camera);
-      if (v.z > 1) continue;
-      const d = Math.hypot(v.x * this.camera.aspect, v.y);
-      if (d < bd && !this.world.segmentBlocked(p.eye(), c)) { bd = d; best = new THREE.Vector3(c.x, c.y, c.z); }
-    }
-    return best;
+    const p = this.player.pos, g = this.aim.ground;
+    const v = new THREE.Vector3(g.x - p.x, 0, g.z - p.z);
+    if (v.length() > range) v.setLength(range);
+    return new THREE.Vector3(p.x + v.x, 0, p.z + v.z);
   }
 
   /** Раздвигаем персонажей, чтобы не стояли друг в друге. */
@@ -459,21 +452,22 @@ export class Game {
     t.show('melee', !!mt);
     t.show('stun', !!mt);
     const role = p.def.role;
-    const abl = role === 'gunslinger' ? (ab.fanActive ? 'ОГОНЬ!' : 'ВЕЕР') : role === 'demolition' ? (ab.throwMode ? 'ОТМЕНА' : 'ДИНАМИТ') : 'СЛЕДЫ';
-    t.show('ability', true, abl, (ab.fanActive || ab.throwMode) ? 'live' : '');
+    const ic = role === 'gunslinger' ? 'revolver' : role === 'demolition' ? 'pistol' : 'bow';
+    t.show('ability', true, undefined, (ab.fanActive || ab.throwMode) ? 'live' : '', role === 'gunslinger' ? 'fan' : role === 'demolition' ? 'dynamite' : 'tracks');
     t.show('ability2', role === 'scout');
-    t.show('fire', true, ab.fanActive ? 'ОТМЕТИТЬ' : ab.throwMode ? 'БРОСОК' : role === 'scout' ? 'ВЫСТРЕЛ' : 'ОГОНЬ');
+    t.show('fire', true, undefined, ab.fanActive || ab.throwMode ? 'live' : '', ab.fanActive ? 'eye' : ab.throwMode ? 'dynamite' : ic);
     t.showFuse(ab.throwMode, ab.fuse);
-    t.show('plan', true, pl.active ? 'ВЫЙТИ' : pl.cooldown > 0 ? `ДЫХАНИЕ ${Math.ceil(pl.cooldown)}` : 'ДЫХАНИЕ', pl.active ? 'live' : pl.cooldown > 0 ? 'cd' : '');
-    t.show('crouch', true, p.crouched ? 'ВСТАТЬ' : 'ПРИСЕД', p.crouched ? 'live' : '');
-    t.show('cover', true, p.cover ? 'ВЫЙТИ' : 'УКРЫТИЕ', p.cover ? 'live' : '');
+    t.show('plan', true, pl.active ? 'ВЫЙТИ' : pl.cooldown > 0 ? `${Math.ceil(pl.cooldown)} С` : 'ДЫХАНИЕ', pl.active ? 'live' : pl.cooldown > 0 ? 'cd' : '');
+    t.show('crouch', true, undefined, p.crouched ? 'live' : '');
+    t.show('cover', true, undefined, p.cover ? 'live' : '');
   }
 
   private render(realDt: number) {
     const p = this.player;
     this.tpc.update(realDt, p, this.world, p.aiming, this.planning.active);
     // Тени следуют за героем (в планировании — за точкой обзора).
-    this.pipe.follow(this.planning.active ? this.tpc.focus : p.pos);
+    this.pipe.follow(this.tpc.focus);
+    windTime.value += realDt;
     CharacterModel.camPos.copy(this.camera.position);
     this.dust.update(realDt, this.camera.position);
     const pipe = this.pipe;
@@ -492,10 +486,12 @@ export class Game {
     }
     document.body.classList.toggle('touch', this.input.touchActive);
     document.body.classList.toggle('planning', this.planning.active);
-    this.hud.crosshair.className = this.planning.active ? 'hidden' : p.aiming ? '' : 'small';
+    this.hud.crosshair.className = 'hidden';
+    this.aim.draw(this.planning.active);
     this.minimap.update(this, this.planning.active);
     this.updateTouchUI();
     this.hud.setNoise(p.noise);
+    this.hud.setBar(p, this.time, this.stats.kills, this.enemies.filter((e) => e.alive).length);
     this.hud.updatePortraits(this);
     const pl = this.planning;
     const tab = pl.active ? 'ИДЁТ' : pl.cooldown > 0 ? `${Math.ceil(pl.cooldown)} С` : this.enemySys.playerDetected() ? 'НЕДОСТУПНО' : 'ГОТОВО';
@@ -515,6 +511,8 @@ export class Game {
     this.bots.drawLabels();
     for (const z of this.orders.zones)
       this.hud.label(this, new THREE.Vector3(z.pos.x, 1.2, z.pos.z), 0, `Зона ${zoneName(z)}`, 'wait');
+    for (const h of this.heroes) if (h.life !== 'dead' && !this.planning.active)
+      this.hud.label(this, h, 2.1, h.def.name, h.isPlayer ? 'name me' : 'name');
     if (this.prisoner.tied && this.prisoner.life === 'ok' && (inspect || dist(p.pos, this.prisoner.pos) < 12))
       this.hud.label(this, this.prisoner, 1.6, 'Пленник', 'ok');
     this.hud.endLabels();

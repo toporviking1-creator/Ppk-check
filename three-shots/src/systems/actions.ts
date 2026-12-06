@@ -31,7 +31,7 @@ export function heroShoot(game: Game, h: Hero, target: THREE.Vector3, opts: { ai
     game.noise.emit({ pos: h.pos.clone(), radius: 999, kind: 'airshot', reaction: 'alarm', muffled: false, source: h });
     return true;
   }
-  const dir = spreadDir(target.clone().sub(from).normalize(), w.spread * (h.aiming || !h.isPlayer ? 1 : 3));
+  const dir = spreadDir(target.clone().sub(from).normalize(), w.spread * (h.aiming || !h.isPlayer ? 1 : 2));
   const res = traceShot(game, from, dir, w.range, h);
   game.effects.tracer(from, res.point, w.silent ? 0xd9c9a0 : 0xfff1a8);
   if (!w.silent) game.effects.flash(from);

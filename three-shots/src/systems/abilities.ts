@@ -85,7 +85,11 @@ export class AbilitySystem {
       this.placeSnare(p, target);
     }
     if (this.fanActive) {
-      if (inp.wasPressed('fire')) this.markFan(p);
+      const shot = g.aim.consumeShot();
+      if (shot) {
+        const e = g.orders.enemyNear(shot.target, 1.6);
+        if (e) this.markEnemy(p, e); else sfx.fail();
+      }
       return true;
     }
     if (this.throwMode) {
@@ -93,7 +97,7 @@ export class AbilitySystem {
         this.fuse = Math.max(2, Math.min(8, this.fuse - inp.wheel));
         sfx.click();
       }
-      if (inp.wasPressed('fire')) {
+      if (g.aim.consumeShot()) {
         const v = this.throwVelocity(p);
         this.throwDynamite(p, v, this.fuse);
         this.throwMode = false;
@@ -120,8 +124,6 @@ export class AbilitySystem {
     g.hud.toast(g.input.touchActive ? 'Веер: тап по врагу или «Отметить» (до 4), «Огонь!» — залп' : 'Веер: ЛКМ — отметить цель (до 4), R — огонь', '', 2.5);
   }
 
-  private markFan(p: Hero) { this.markFanAt(p, new THREE.Vector2(0, 0)); }
-
   /** Отметить цель Веера по точке экрана (NDC): центр — перекрестие, иначе — тап пальцем. */
   markFanAt(p: Hero, ndc: THREE.Vector2) {
     if (!this.fanActive) return;
@@ -132,7 +134,12 @@ export class AbilitySystem {
     const res = traceShot(g, o, d, 200, p);
     let e: Enemy | null = res.hit && res.hit.team === 'enemy' && res.hit.life === 'ok' ? (res.hit as Enemy) : null;
     if (!e) e = g.orders.enemyNear(res.point, 1.5);
-    if (!e || this.fanMarks.includes(e)) { sfx.fail(); return; }
+    if (!e) { sfx.fail(); return; }
+    this.markEnemy(p, e);
+  }
+
+  markEnemy(p: Hero, e: Enemy) {
+    if (this.fanMarks.includes(e)) { sfx.fail(); return; }
     this.fanMarks.push(e);
     sfx.click();
     if (this.fanMarks.length >= Math.min(FAN_MAX, p.ammo)) this.fireFan(p);
@@ -175,11 +182,11 @@ export class AbilitySystem {
     sfx.click();
   }
 
+  /** Бросок в точку прицела на земле (не дальше 18 м). */
   private throwVelocity(p: Hero): THREE.Vector3 {
-    const f = this.game.tpc.forward();
-    const dir = new THREE.Vector3(f.x, Math.max(-0.2, f.y) + 0.35, f.z).normalize();
-    const speed = 13 * (p.crouched ? 0.85 : 1);
-    return dir.multiplyScalar(speed);
+    const t = this.game.aimPoint(18 * (p.crouched ? 0.85 : 1));
+    if (Math.hypot(t.x - p.pos.x, t.z - p.pos.z) < 2.5) { const f = p.forward(); t.set(p.pos.x + f.x * 2.5, 0, p.pos.z + f.z * 2.5); }
+    return ballistic(this.handPos(p), t);
   }
 
   private handPos(h: Hero) { return new THREE.Vector3(h.pos.x, h.pos.y + (h.crouched ? 1.1 : 1.6), h.pos.z); }

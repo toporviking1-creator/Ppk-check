@@ -6,6 +6,7 @@ import { World, makeBox, type Box } from './collision';
 import type { P2 } from './nav';
 import { Batch } from '../render/batch';
 import * as T from '../render/textures';
+import { vegetation } from './vegetation';
 
 export interface EnemySpawn {
   name: string;
@@ -64,9 +65,9 @@ function materials() {
     tin: std(T.tin(), 0xffffff, 0.55, { metalness: 0.45 }),
     rock: std(T.rock(), 0xffffff, 0.95),
     cloth: std(T.canvasCloth(), 0xf2e6cc, 0.95, { side: THREE.DoubleSide }),
-    glassLit: new THREE.MeshStandardMaterial({ color: 0x3a2410, emissive: 0xffa040, emissiveIntensity: 1.6, roughness: 0.3 }),
+    glassLit: new THREE.MeshStandardMaterial({ color: 0x3a2410, emissive: 0xffa040, emissiveIntensity: 0.45, roughness: 0.3 }),
     glassDark: new THREE.MeshStandardMaterial({ color: 0x14100c, roughness: 0.12, metalness: 0.3 }),
-    lantern: new THREE.MeshStandardMaterial({ color: 0x302010, emissive: 0xffb060, emissiveIntensity: 3.2 }),
+    lantern: new THREE.MeshStandardMaterial({ color: 0x302010, emissive: 0xffb060, emissiveIntensity: 1.1 }),
     iron: new THREE.MeshStandardMaterial({ color: 0x3c3a38, roughness: 0.45, metalness: 0.8 }),
     dark: new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 1 }),
     water: new THREE.MeshStandardMaterial({ color: 0x23404c, roughness: 0.06, metalness: 0.15 }),
@@ -624,7 +625,7 @@ export function buildTown(scene: THREE.Scene, world: World): TownData {
   bt.flush(scene);
 
   // сухие кусты и трава (инстансы, без коллайдеров)
-  scene.add(shrubs(world, B, rnd));
+  vegetation(scene, world, B, rnd);
 
   // ---------- Маркер выхода за мостом ----------
   const exit = { minX: 60, maxX: 74, minZ: -7, maxZ: 7 };
@@ -712,61 +713,6 @@ function mesa(rad: number, h: number, rnd: () => number, mat: THREE.Material, x:
   m.position.set(x, y + h / 2, z);
   m.rotation.y = rnd() * 6;
   return m;
-}
-
-/** Пучки сухой травы и кустов: инстансы перекрещённых плоскостей с альфа-текстурой. */
-function shrubs(world: World, B: { minX: number; maxX: number; minZ: number; maxZ: number }, rnd: () => number): THREE.InstancedMesh {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const g = c.getContext('2d')!;
-  for (let i = 0; i < 70; i++) {
-    const x = 64 + (rnd() - 0.5) * 40, top = 10 + rnd() * 60;
-    g.strokeStyle = `rgb(${150 + rnd() * 60},${110 + rnd() * 40},${60 + rnd() * 30})`;
-    g.lineWidth = 1.5 + rnd() * 2;
-    g.beginPath(); g.moveTo(x, 128);
-    g.quadraticCurveTo(x + (rnd() - 0.5) * 30, 70, x + (rnd() - 0.5) * 70, top);
-    g.stroke();
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const mat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1 });
-  const p1 = new THREE.PlaneGeometry(1, 1); p1.translate(0, 0.5, 0);
-  const p2 = p1.clone(); p2.rotateY(Math.PI / 2);
-  const geo = mergeTwo(p1, p2);
-  const N = 260;
-  const im = new THREE.InstancedMesh(geo, mat, N);
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), v = new THREE.Vector3();
-  let n = 0;
-  for (let tries = 0; tries < 3000 && n < N; tries++) {
-    const x = B.minX + rnd() * (B.maxX - B.minX), z = B.minZ + rnd() * (B.maxZ - B.minZ);
-    if (x > 40 && x < 52) continue;
-    if (Math.abs(z) < 4.2 && rnd() < 0.85) continue;
-    if (world.boxes.some((b) => b.blocksMove && b.maxY > 0.5 && b.minY < 1 && x > b.minX - 0.6 && x < b.maxX + 0.6 && z > b.minZ - 0.6 && z < b.maxZ + 0.6)) continue;
-    const k = 0.5 + rnd() * 0.9;
-    q.setFromAxisAngle(v.set(0, 1, 0), rnd() * Math.PI);
-    s.set(k * 1.3, k, k * 1.3);
-    m.compose(v.set(x, 0, z), q, s);
-    im.setMatrixAt(n++, m);
-  }
-  im.count = n;
-  im.receiveShadow = true;
-  return im;
-}
-
-function mergeTwo(a: THREE.BufferGeometry, b: THREE.BufferGeometry): THREE.BufferGeometry {
-  const out = new THREE.BufferGeometry();
-  for (const name of ['position', 'normal', 'uv']) {
-    const A = a.getAttribute(name), Bb = b.getAttribute(name);
-    const arr = new Float32Array(A.array.length + Bb.array.length);
-    arr.set(A.array as Float32Array); arr.set(Bb.array as Float32Array, A.array.length);
-    out.setAttribute(name, new THREE.BufferAttribute(arr, A.itemSize));
-  }
-  const ia = a.index!.array, ib = b.index!.array, off = a.getAttribute('position').count;
-  const idx: number[] = [];
-  for (const i of ia) idx.push(i);
-  for (const i of ib) idx.push(i + off);
-  out.setIndex(idx);
-  return out;
 }
 
 /** Детерминированный ГПСЧ для раскладки декора. */
