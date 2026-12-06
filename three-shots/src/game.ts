@@ -6,6 +6,8 @@ import { sfx } from './core/audio';
 import { World } from './world/collision';
 import { NavGrid } from './world/nav';
 import { buildTown, type TownData } from './world/town';
+import { RenderPipeline, Dust, defaultQuality } from './render/post';
+import { CharacterModel } from './render/models';
 import { Hero } from './entities/hero';
 import { updatePlayer } from './systems/player';
 import { Hud } from './ui/hud';
@@ -20,7 +22,9 @@ import { Effects } from './systems/effects';
 import { traceShot } from './systems/combat';
 import { OrderController, zoneName } from './systems/orders';
 import { AbilitySystem } from './systems/abilities';
-import { heroShoot, heroMelee, heroInteract, interactionHint } from './systems/actions';
+import { heroShoot, heroMelee, heroInteract, interactionHint, meleeTarget } from './systems/actions';
+import { TouchProvider } from './core/touch';
+import { Minimap } from './ui/minimap';
 import type { Character } from './entities/character';
 import { dist } from './entities/character';
 
@@ -69,37 +73,26 @@ export class Game {
   ended = false;
   maxAlarm: 0 | 1 | 2 | 3 = 0;
   onEnd: ((won: boolean, reason: string) => void) | null = null;
-  private sun: THREE.DirectionalLight;
+  readonly pipe: RenderPipeline;
+  readonly touch: TouchProvider;
+  readonly minimap: Minimap;
+  /** Запрос паузы (кнопка на телефоне) — задаёт main. */
+  onPauseRequest: (() => void) | null = null;
+  private readonly dust: Dust;
   private lastFrame = performance.now();
   private fpsAcc = 0;
   private fpsFrames = 0;
   fps = 60;
 
   constructor(readonly canvas: HTMLCanvasElement, squad: HeroDef[]) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
-
-    this.camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 400);
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
+    this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 420);
     this.tpc = new ThirdPersonCamera(this.camera);
     this.kbm = new KeyboardMouseProvider(this.input, canvas);
-
-    // Закат: низкое оранжевое солнце с запада, синевато-фиолетовое небо.
-    this.scene.fog = new THREE.Fog(0xd9875a, 70, 240);
-    this.scene.add(makeSky());
-    this.scene.add(new THREE.HemisphereLight(0x9aa2e6, 0x8a5a3a, 1.35));
-    this.sun = new THREE.DirectionalLight(0xffa860, 2.3);
-    this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
-    const sc = this.sun.shadow.camera;
-    sc.left = -45; sc.right = 45; sc.top = 45; sc.bottom = -45; sc.near = 1; sc.far = 200;
-    this.sun.shadow.bias = -0.0005;
-    this.scene.add(this.sun, this.sun.target);
+    this.touch = new TouchProvider(this.input);
+    this.input.touchActive = matchMedia('(pointer: coarse)').matches;
+    this.pipe = new RenderPipeline(this.renderer, this.scene, this.camera, defaultQuality());
+    this.dust = new Dust(this.scene);
 
     this.town = buildTown(this.scene, this.world);
     const b = this.town.bounds;
@@ -123,13 +116,12 @@ export class Game {
     this.abilities = new AbilitySystem(this);
     this.planning = new PlanningMode(this);
     this.hud.buildPortraits(this);
-    this.hud.objective.innerHTML = '<b>Цель:</b> освободить пленника на складе и уйти через мост на восток.';
+    this.minimap = new Minimap(this.hud.mapSlot, this.hud.compassSlot, this);
+    this.touch.freeMode = () => (this.planning.active ? 'pointer' : 'look');
+    this.touch.onTap = (x, y) => this.onScreenTap(x, y);
+    this.hud.objective.innerHTML = '<b>ЗАДАЧА</b>Освободить пленника на складе';
 
-    window.addEventListener('resize', () => {
-      this.camera.aspect = window.innerWidth / window.innerHeight;
-      this.camera.updateProjectionMatrix();
-      this.renderer.setSize(window.innerWidth, window.innerHeight);
-    });
+    window.addEventListener('resize', () => this.pipe.resize());
   }
 
   get player(): Hero { return this.heroes[this.playerIndex]; }
@@ -158,6 +150,7 @@ export class Game {
         c.carrying = null;
         if (source && source.team === 'hero' && !silent && amount < 999) this.stats.kills++;
       } else if (source && source.team === 'hero') {
+        c.model.trigger('hit');
         c.enterCombat(this, source as Hero, true);
       }
       return;
@@ -165,6 +158,7 @@ export class Game {
     if (c instanceof Hero) {
       if (c.life === 'downed') { c.life = 'dead'; this.onHeroDead(c); return; }
       c.hp -= amount;
+      c.model.trigger('hit');
       this.heroEvent('damaged', c);
       if (c.isPlayer) this.flashDamage();
       if (c.hp <= 0) {
@@ -186,7 +180,8 @@ export class Game {
   }
 
   private flashDamage() {
-    document.body.animate([{ boxShadow: 'inset 0 0 120px #ff0000' }, { boxShadow: 'inset 0 0 0 transparent' }], { duration: 400 });
+    this.pipe.hurt = 1;
+    navigator.vibrate?.(60);
   }
 
   onHeroDead(h: Hero) {
@@ -212,6 +207,7 @@ export class Game {
     const end = hit ? aim : { x: aim.x + (Math.random() - 0.5) * 2.5, y: aim.y + (Math.random() - 0.3) * 1.5, z: aim.z + (Math.random() - 0.5) * 2.5 };
     this.effects.tracer(from, end, 0xffb07a);
     this.effects.flash(from, 0xffb07a, 0.2);
+    e.model.trigger('shoot');
     sfx.shot();
     if (hit) this.damage(t, DIFFICULTY.damage, e);
     this.noise.emit({ pos: e.pos.clone(), radius: 40, kind: 'shot', reaction: 'alarm', muffled: true, source: e });
@@ -253,6 +249,7 @@ export class Game {
     const old = this.player;
     old.isPlayer = false;
     old.aiming = false;
+    this.touch.clearToggle('aim');
     this.playerIndex = i;
     h.isPlayer = true;
     this.bots.onControlChanged(old, h);
@@ -265,6 +262,18 @@ export class Game {
   onPortraitClick(i: number) {
     if (this.planning.active) this.planning.select(i);
   }
+  /** Тап по портрету на телефоне: смена героя / выбор получателя / выбор в планировании. */
+  onPortraitTap(i: number) {
+    this.input.touchActive = true;
+    this.input.tap((['hero1', 'hero2', 'hero3'] as const)[i]);
+  }
+  /** Короткий тап по экрану: в «Веере» отмечает врага под пальцем. */
+  private onScreenTap(x: number, y: number) {
+    if (this.abilities.fanActive) {
+      const ndc = new THREE.Vector2((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
+      this.abilities.markFanAt(this.player, ndc);
+    }
+  }
 
   private frame() {
     const now = performance.now();
@@ -272,7 +281,9 @@ export class Game {
     this.lastFrame = now;
     this.fpsAcc += realDt; this.fpsFrames++;
     if (this.fpsAcc > 0.5) { this.fps = this.fpsFrames / this.fpsAcc; this.fpsAcc = 0; this.fpsFrames = 0; }
-    if (this.running && !this.paused) this.update(realDt);
+    // На телефоне в портретной ориентации игра стоит (поверх — просьба повернуть экран).
+    const portrait = this.input.touchActive && window.innerHeight > window.innerWidth;
+    if (this.running && !this.paused && !portrait) this.update(realDt);
     this.render(realDt);
     this.input.endFrame();
   }
@@ -282,6 +293,7 @@ export class Game {
     this.realTime += realDt;
 
     if (inp.wasPressed('hints')) this.hud.hints.classList.toggle('hidden');
+    if (inp.wasPressed('pause') && inp.touchActive && !this.planning.active && !this.ended) { this.onPauseRequest?.(); return; }
     this.planning.updateInput(realDt);
     if (!this.planning.active) this.orders.update();
     if (!this.planning.active && !this.orders.capturing) {
@@ -289,7 +301,8 @@ export class Game {
       if (inp.wasPressed('hero2')) this.switchTo(1);
       if (inp.wasPressed('hero3')) this.switchTo(2);
       if (inp.wasPressed('shoulder')) this.tpc.shoulder *= -1;
-      if (inp.pointerLocked) this.tpc.look(inp.look.dx, inp.look.dy);
+      if (inp.touchActive) this.tpc.look(inp.look.dx * 1.9, inp.look.dy * 1.6);
+      else if (inp.pointerLocked) this.tpc.look(inp.look.dx, inp.look.dy);
     }
 
     this.timeScale = this.planning.active ? 0.05 : this.abilities.timeScale();
@@ -327,8 +340,8 @@ export class Game {
     if (this.heroes.every((h) => h.life === 'dead')) return this.end(false, 'Погибли все три героя.');
     if (this.heroes.every((h) => h.life !== 'ok')) return this.end(false, 'Все герои выведены из строя — поднять некому.');
     const obj = pr.tied
-      ? '<b>Цель:</b> освободить пленника на складе (подойти, E).'
-      : '<b>Цель:</b> увести пленника через мост — к голубому кольцу на востоке.';
+      ? '<b>ЗАДАЧА</b>Освободить пленника на складе'
+      : '<b>ЗАДАЧА</b>Увести пленника за мост — к голубому кольцу на востоке';
     if (this.hud.objective.innerHTML !== obj) this.hud.objective.innerHTML = obj;
     if (!pr.tied && inExit(pr) && this.heroes.some((h) => h.life === 'ok' && inExit(h))) {
       this.end(true, 'Пленник спасён, отряд ушёл за мост.');
@@ -353,7 +366,7 @@ export class Game {
     if (!p.active || this.orders.capturing) return;
     if (this.abilities.playerInput()) return;
     if (inp.wasPressed('fire')) {
-      const aimPt = this.aimPoint();
+      const aimPt = (inp.touchActive && this.assistTarget(p)) || this.aimPoint();
       heroShoot(this, p, aimPt);
     }
     if (inp.wasPressed('melee')) heroMelee(this, p, 'kill');
@@ -367,6 +380,22 @@ export class Game {
     const d = new THREE.Vector3();
     this.camera.getWorldDirection(d);
     return traceShot(this, o, d, range, this.player).point;
+  }
+
+  /** Помощь в прицеливании на телефоне: враг рядом с перекрестием и в прямой видимости. */
+  private assistTarget(p: Hero): THREE.Vector3 | null {
+    const cone = p.aiming ? 0.07 : 0.11;
+    let best: THREE.Vector3 | null = null, bd = cone;
+    const v = new THREE.Vector3();
+    for (const e of this.enemies) {
+      if (!e.active || dist(e.pos, p.pos) > p.def.weapon.range) continue;
+      const c = e.chest();
+      v.set(c.x, c.y, c.z).project(this.camera);
+      if (v.z > 1) continue;
+      const d = Math.hypot(v.x * this.camera.aspect, v.y);
+      if (d < bd && !this.world.segmentBlocked(p.eye(), c)) { bd = d; best = new THREE.Vector3(c.x, c.y, c.z); }
+    }
+    return best;
   }
 
   /** Раздвигаем персонажей, чтобы не стояли друг в друге. */
@@ -416,31 +445,70 @@ export class Game {
     }
   }
 
+  /** Кнопки телефона: контекстные действия и подписи по ситуации. */
+  private updateTouchUI() {
+    const t = this.touch, inp = this.input;
+    t.setVisible(inp.touchActive && this.running && !this.ended);
+    if (!inp.touchActive) return;
+    const p = this.player, pl = this.planning, ab = this.abilities;
+    t.root.classList.toggle('planning', pl.active);
+    const hint = p.active ? interactionHint(this, p) : '';
+    const m = hint.match(/\[E\]\s*(.+)/);
+    t.show('interact', !!m, m ? m[1].toUpperCase() : undefined);
+    const mt = p.active && !p.carrying ? meleeTarget(this, p) : null;
+    t.show('melee', !!mt);
+    t.show('stun', !!mt);
+    const role = p.def.role;
+    const abl = role === 'gunslinger' ? (ab.fanActive ? 'ОГОНЬ!' : 'ВЕЕР') : role === 'demolition' ? (ab.throwMode ? 'ОТМЕНА' : 'ДИНАМИТ') : 'СЛЕДЫ';
+    t.show('ability', true, abl, (ab.fanActive || ab.throwMode) ? 'live' : '');
+    t.show('ability2', role === 'scout');
+    t.show('fire', true, ab.fanActive ? 'ОТМЕТИТЬ' : ab.throwMode ? 'БРОСОК' : role === 'scout' ? 'ВЫСТРЕЛ' : 'ОГОНЬ');
+    t.showFuse(ab.throwMode, ab.fuse);
+    t.show('plan', true, pl.active ? 'ВЫЙТИ' : pl.cooldown > 0 ? `ДЫХАНИЕ ${Math.ceil(pl.cooldown)}` : 'ДЫХАНИЕ', pl.active ? 'live' : pl.cooldown > 0 ? 'cd' : '');
+    t.show('crouch', true, p.crouched ? 'ВСТАТЬ' : 'ПРИСЕД', p.crouched ? 'live' : '');
+    t.show('cover', true, p.cover ? 'ВЫЙТИ' : 'УКРЫТИЕ', p.cover ? 'live' : '');
+  }
+
   private render(realDt: number) {
     const p = this.player;
     this.tpc.update(realDt, p, this.world, p.aiming, this.planning.active);
-    // Тени следуют за героем.
-    this.sun.position.set(p.pos.x - 60, 32, p.pos.z + 22);
-    this.sun.target.position.set(p.pos.x, 0, p.pos.z);
+    // Тени следуют за героем (в планировании — за точкой обзора).
+    this.pipe.follow(this.planning.active ? this.tpc.focus : p.pos);
+    CharacterModel.camPos.copy(this.camera.position);
+    this.dust.update(realDt, this.camera.position);
+    const pipe = this.pipe;
+    pipe.hurt = Math.max(0, pipe.hurt - realDt * 1.6);
+    if (this.player.life === 'downed') pipe.hurt = Math.max(pipe.hurt, 0.55 + Math.sin(this.realTime * 4) * 0.15);
+    pipe.plan += ((this.planning.active ? 1 : 0) - pipe.plan) * Math.min(1, realDt * 6);
+    pipe.slow += ((this.timeScale < 0.9 && !this.planning.active ? 1 : 0) - pipe.slow) * Math.min(1, realDt * 6);
+    const em = this.town.exitMarker;
+    em.rotation.y += realDt * 0.4;
+    em.visible = !this.prisoner.tied;
     // Прячем крышу склада, когда герой внутри.
     for (const r of this.town.roofs) {
       const inside = p.pos.x > r.minX && p.pos.x < r.maxX && p.pos.z > r.minZ && p.pos.z < r.maxZ;
       r.mesh.visible = !inside || this.planning.active;
       if (this.planning.active && inside) r.mesh.visible = false;
     }
-    this.canvas.classList.toggle('planning', this.planning.active);
+    document.body.classList.toggle('touch', this.input.touchActive);
+    document.body.classList.toggle('planning', this.planning.active);
     this.hud.crosshair.className = this.planning.active ? 'hidden' : p.aiming ? '' : 'small';
+    this.minimap.update(this, this.planning.active);
+    this.updateTouchUI();
     this.hud.setNoise(p.noise);
     this.hud.updatePortraits(this);
     const pl = this.planning;
-    const tab = pl.active ? 'идёт' : pl.cooldown > 0 ? `${Math.ceil(pl.cooldown)} с` : this.enemySys.playerDetected() ? 'недоступно' : 'готово';
-    this.hud.info.textContent = `«Затаив дыхание» [Tab]: ${tab} · ${Math.round(this.fps)} FPS`;
+    const tab = pl.active ? 'ИДЁТ' : pl.cooldown > 0 ? `${Math.ceil(pl.cooldown)} С` : this.enemySys.playerDetected() ? 'НЕДОСТУПНО' : 'ГОТОВО';
+    const infoTxt = `ДЫХАНИЕ${this.input.touchActive ? '' : ' [TAB]'}: ${tab} · ${Math.round(this.fps)} FPS`;
+    if (this.hud.info.textContent !== infoTxt) this.hud.info.textContent = infoTxt;
     const inspect = this.planning.active || this.input.isDown('inspect');
     this.enemySys.drawCones(inspect);
     this.bots.drawPlanLines(this.planning.active);
     const lv = this.enemySys.alarmLevel();
     this.hud.setAlarm(lv);
-    this.hud.prompt.textContent = this.planning.active ? '' : interactionHint(this, p);
+    const hint = this.planning.active ? '' : interactionHint(this, p);
+    const ptxt = this.input.touchActive ? hint.replace(/\[[^\]]+\]\s*/g, '').toUpperCase() : hint;
+    if (this.hud.prompt.textContent !== ptxt) this.hud.prompt.textContent = ptxt;
     this.hud.beginLabels();
     this.abilities.drawLabels();
     this.enemySys.drawLabels(inspect);
@@ -450,31 +518,6 @@ export class Game {
     if (this.prisoner.tied && this.prisoner.life === 'ok' && (inspect || dist(p.pos, this.prisoner.pos) < 12))
       this.hud.label(this, this.prisoner, 1.6, 'Пленник', 'ok');
     this.hud.endLabels();
-    this.renderer.render(this.scene, this.camera);
+    this.pipe.render(realDt);
   }
-}
-
-function makeSky(): THREE.Mesh {
-  const geo = new THREE.SphereGeometry(300, 24, 12);
-  const top = new THREE.Color(0x2c3570), mid = new THREE.Color(0xc0607a), hor = new THREE.Color(0xffa04a);
-  const pos = geo.getAttribute('position');
-  const colors: number[] = [];
-  const c = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) {
-    const y = pos.getY(i) / 300;
-    if (y > 0.25) c.copy(mid).lerp(top, Math.min(1, (y - 0.25) / 0.6));
-    else c.copy(hor).lerp(mid, Math.max(0, y / 0.25));
-    // Ярче на западе, где солнце.
-    const west = Math.max(0, -pos.getX(i) / 300);
-    c.lerp(new THREE.Color(0xffc070), west * Math.max(0, 0.4 - Math.abs(y)) * 1.2);
-    colors.push(c.r, c.g, c.b);
-  }
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
-  const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(14, 24), new THREE.MeshBasicMaterial({ color: 0xffd9a0, fog: false }));
-  sunDisc.position.set(-280, 30, 40);
-  sunDisc.lookAt(0, 0, 0);
-  m.add(sunDisc);
-  m.renderOrder = -1;
-  return m;
 }

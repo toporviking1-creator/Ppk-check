@@ -11,6 +11,8 @@ export class ThirdPersonCamera {
   private aimBlend = 0;
   planBlend = 0;
   readonly planPan = new THREE.Vector3();
+  /** Точка, на которую смотрит камера планирования. */
+  readonly focus = new THREE.Vector3();
   sensitivity = 0.0024;
   private dist = 3.4;
 
@@ -52,6 +54,7 @@ export class ThirdPersonCamera {
     // Камера планирования: выше и дальше, смотрит на героя (+ панорамирование).
     const ff = this.flatForward();
     const focus = pivot.clone().add(this.planPan);
+    this.focus.copy(focus);
     const plPos = focus.clone().addScaledVector(ff, -16).add(new THREE.Vector3(0, 22, 0));
     const plLook = focus.clone().addScaledVector(ff, 6);
 

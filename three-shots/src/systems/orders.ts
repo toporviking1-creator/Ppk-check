@@ -136,7 +136,7 @@ export class OrderController {
     const extra = ch === 'whistle' ? '<br><span style="font-size:12px">свист слышат бандиты в 30 м</span>'
       : ch === 'shout' ? '<br><span style="font-size:12px">на крик сбегутся бандиты в 60 м</span>' : '';
     this.radial.show(window.innerWidth / 2, window.innerHeight / 2, CHANNELS[ch].label, tt + extra +
-      '<br><span style="font-size:12px">колесо — когда · 1/2/3 — кому</span>', bots, g.heroes.map((h) => h.def.title), this.activeZone() !== null);
+      (g.input.touchActive ? '' : '<br><span style="font-size:12px">колесо — когда · 1/2/3 — кому</span>'), bots, g.heroes.map((h) => h.def.title), this.activeZone() !== null);
   }
 
   /** Короткое нажатие: сигнальный свист / окрик. */

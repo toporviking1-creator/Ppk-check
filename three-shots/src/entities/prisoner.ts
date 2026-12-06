@@ -11,7 +11,7 @@ export class Prisoner extends Character {
   readonly navi = new Navigator();
 
   constructor(scene: THREE.Scene, x: number, z: number) {
-    super('Пленник', 'neutral', 60, { shirt: 0xd8d0b8, pants: 0x4a4a5a, skin: 0xd7a27a, hat: 0x8a7a5a }, scene);
+    super('Пленник', 'neutral', 60, { shirt: 0xd8d0b8, pants: 0x4a4a5a, skin: 0xd7a27a, hair: 0x6a5a4a, weapon: 'none' }, scene);
     this.pos.set(x, 0, z);
     this.yaw = -Math.PI / 2;
     this.crouched = true;

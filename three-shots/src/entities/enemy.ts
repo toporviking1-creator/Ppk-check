@@ -13,11 +13,12 @@ import { sfx } from '../core/audio';
 export type EState = 'patrol' | 'suspicious' | 'search' | 'combat';
 export const STATE_LEVEL: Record<EState, 0 | 1 | 2 | 3> = { patrol: 0, suspicious: 1, search: 2, combat: 3 };
 
-const LOOKS = [
-  { shirt: 0x5a5a3a, pants: 0x2d2a26, skin: 0xcf9a72, hat: 0x3a3a3a, bandana: 0x2b2b2b },
-  { shirt: 0x7a6248, pants: 0x30302a, skin: 0xbf8a62, hat: 0x5a4632, bandana: 0x2b2b2b },
-  { shirt: 0x4a4038, pants: 0x262626, skin: 0xd9a47c, hat: 0x1f1a16, vest: 0x6a2a20 },
-];
+const LOOKS: import('./character').Look[] = [
+  { shirt: 0x4a4636, pants: 0x262420, skin: 0xcf9a72, hat: 0x2c2620, bandana: 0x1c1c1e, vest: 0x3a2e24, weapon: 'rifle' },
+  { shirt: 0x6a5a44, pants: 0x2c2c28, skin: 0xbf8a62, hat: 0x4a3c2c, bandana: 0x6a1e18, weapon: 'revolver' },
+  { shirt: 0x3c3a3e, pants: 0x1e1e20, skin: 0xd9a47c, hat: 0x141210, bandana: 0x2a2a2a, vest: 0x5a2420, weapon: 'rifle' },
+  { shirt: 0x5c4a3a, pants: 0x34302a, skin: 0xc48e66, hat: 0x6a5640, bandana: 0x24303a, weapon: 'revolver' },
+]
 
 /** Параметры «средней» сложности. */
 export const DIFFICULTY = {

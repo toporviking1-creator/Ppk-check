@@ -30,7 +30,7 @@ export const HEROES: HeroDef[] = [
   {
     id: 'gunslinger', name: 'Джед «Три Выстрела»', title: 'Стрелок', role: 'gunslinger',
     faction: 'cowboys', availableFor: ['cowboys'], implemented: true, maxHp: 100,
-    look: { shirt: 0x6d2c22, pants: 0x3b3046, skin: 0xd7a27a, hat: 0x2b1d14, vest: 0x2a2a2a, bandana: 0xc23b2e },
+    look: { shirt: 0x5a2a20, pants: 0x2e2a30, skin: 0xd7a27a, hat: 0x1e1712, vest: 0x24262a, hair: 0x2a1a10, weapon: 'revolver', pack: true },
     weapon: { name: 'Револьвер', ammo: 18, silent: false, damage: 100, spread: 0.006, range: 60 },
     ability: 'Веер: замедление, отметить до 4 целей, выстрелить по всем',
     temperament: 'Держит позицию и при тревоге стреляет первым',
@@ -38,7 +38,7 @@ export const HEROES: HeroDef[] = [
   {
     id: 'demolition', name: 'Молли Динамит', title: 'Подрывник', role: 'demolition',
     faction: 'cowboys', availableFor: ['cowboys'], implemented: true, maxHp: 100,
-    look: { shirt: 0x2f5a73, pants: 0x4a3a28, skin: 0xe2b08c, hat: 0x7a5a36, bandana: 0xe0b23a },
+    look: { shirt: 0x3a4a52, pants: 0x2a2622, skin: 0xe2b08c, vest: 0x5a4632, body: 'female', weapon: 'pistol', dynamite: true, hair: 0x8a3a1a },
     weapon: { name: 'Карманный пистолет', ammo: 10, silent: false, damage: 60, spread: 0.02, range: 30 },
     ability: 'Динамит: фитиль 2–8 с, бросок по дуге',
     temperament: 'Держится рядом и прячется за укрытиями',
@@ -46,7 +46,7 @@ export const HEROES: HeroDef[] = [
   {
     id: 'scout', name: 'Быстрый Сокол', title: 'Следопыт-пауни', role: 'scout',
     faction: 'indians', availableFor: ['indians', 'cowboys'], scoutForCowboys: true, implemented: true, maxHp: 90,
-    look: { shirt: 0x9a6b3e, pants: 0x5b4127, skin: 0xb07650, feather: true },
+    look: { shirt: 0x8a5e36, pants: 0x4a3420, skin: 0xa86a48, feather: true, hair: 0x101010, vest: 0x5a3a22, weapon: 'bow', pack: true },
     weapon: { name: 'Лук', ammo: 12, silent: true, damage: 100, spread: 0.004, range: 45 },
     ability: 'Следы и маршруты патрулей, силок',
     temperament: 'Уходит во фланг и скрывается',

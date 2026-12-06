@@ -1,6 +1,11 @@
 // Экраны: выбор отряда (заглушка с правилами фракций), пауза, итоги миссии.
 import { HEROES, FACTION_NAMES, SQUAD_SIZE, canAdd, validateSquad, heroAllowedFor, type Faction, type HeroDef } from '../data/heroes';
-import { HINTS_HTML } from './hud';
+import { HINTS_HTML, TOUCH_HINTS_HTML } from './hud';
+import type { Quality } from '../render/post';
+
+const coarse = () => matchMedia('(pointer: coarse)').matches;
+const hintsHtml = () => (coarse() ? TOUCH_HINTS_HTML : HINTS_HTML);
+const Q_NAMES: Record<Quality, string> = { low: 'Низкое', medium: 'Среднее', high: 'Высокое' };
 
 /** Почему героя нельзя добавить (для подсказки на карточке). */
 function lockReason(f: Faction, squad: HeroDef[], h: HeroDef): string {
@@ -14,7 +19,7 @@ function lockReason(f: Faction, squad: HeroDef[], h: HeroDef): string {
   return '';
 }
 
-export function showSquadSelect(root: HTMLElement, onStart: (squad: HeroDef[]) => void) {
+export function showSquadSelect(root: HTMLElement, quality: { get: () => Quality; set: (q: Quality) => void }, onStart: (squad: HeroDef[]) => void) {
   let faction: Faction = 'cowboys';
   let squad: HeroDef[] = HEROES.filter((h) => h.implemented);
   root.classList.remove('hidden');
@@ -27,7 +32,7 @@ export function showSquadSelect(root: HTMLElement, onStart: (squad: HeroDef[]) =
       : squad.some((h) => !h.implemented) ? 'В прототипе играбельны только Стрелок, Подрывник и Следопыт.'
       : errors.join('; ');
     root.innerHTML = `<div class="card">
-      <h1>Три выстрела</h1>
+      <h1><small>ОПЕРАЦИЯ · ДИКИЙ ЗАПАД · 1878</small>Три выстрела</h1>
       <p>Пыльный городок на закате. Банда из 14 бандитов держит пленника на складе. Освободите его и уйдите через мост на восток.
       Провал — пленник погиб или погибли все три героя.</p>
       <h2>Отряд</h2>
@@ -42,8 +47,9 @@ export function showSquadSelect(root: HTMLElement, onStart: (squad: HeroDef[]) =
           ${lock ? `<div class="why">${lock}</div>` : ''}</div>`;
       }).join('')}</div>
       <div class="err">${playable ? '' : why}</div>
-      <button id="go" ${playable ? '' : 'disabled'}>В бой</button>
-      <h2>Управление</h2><div style="font-size:14px;line-height:1.6" class="hintsbox">${HINTS_HTML}</div>
+      <div class="row2"><button id="go" ${playable ? '' : 'disabled'}>В бой</button>
+        <div><h2 style="margin:0 0 2px">Графика</h2><div class="qual">${(['low', 'medium', 'high'] as Quality[]).map((q) => `<button data-q="${q}" class="${q === quality.get() ? '' : 'off'}">${Q_NAMES[q]}</button>`).join('')}</div></div></div>
+      <h2>Управление</h2><div style="font-size:13px;line-height:1.6" class="hintsbox">${hintsHtml()}</div>
     </div>`;
     root.querySelectorAll<HTMLButtonElement>('.tabs button').forEach((b) => b.addEventListener('click', () => {
       faction = b.dataset.f as Faction;
@@ -57,6 +63,7 @@ export function showSquadSelect(root: HTMLElement, onStart: (squad: HeroDef[]) =
       else if (canAdd(faction, squad, h)) squad = [...squad, h];
       render();
     }));
+    root.querySelectorAll<HTMLButtonElement>('.qual button').forEach((b) => b.addEventListener('click', () => { quality.set(b.dataset.q as Quality); render(); }));
     root.querySelector('#go')?.addEventListener('click', () => {
       // Порядок: Стрелок, Подрывник, Следопыт — соответствует клавишам 1/2/3.
       const order = ['gunslinger', 'demolition', 'scout'];
@@ -107,8 +114,8 @@ export function showSummary(root: HTMLElement, s: Summary, onRestart: () => void
 
 export function showPause(root: HTMLElement, onResume: () => void) {
   root.classList.remove('hidden');
-  root.innerHTML = `<div class="card"><h1>Пауза</h1><p>Щёлкните «Продолжить», чтобы вернуться в игру.</p>
+  root.innerHTML = `<div class="card"><h1>Пауза</h1><p>Нажмите «Продолжить», чтобы вернуться в игру.</p>
     <button id="resume">Продолжить</button>
-    <h2>Управление</h2><div style="font-size:14px;line-height:1.6">${HINTS_HTML}</div></div>`;
+    <h2>Управление</h2><div style="font-size:13px;line-height:1.6">${hintsHtml()}</div></div>`;
   root.querySelector('#resume')!.addEventListener('click', () => { root.classList.add('hidden'); onResume(); });
 }

@@ -55,6 +55,14 @@ export class RadialMenu {
     this.center = document.createElement('div');
     this.center.className = 'center panel';
     this.root.appendChild(this.center);
+    // На телефоне «Когда» и получатели выбираются тапом вторым пальцем.
+    this.root.addEventListener('pointerdown', (e) => {
+      const t = (e.target as HTMLElement).closest<HTMLElement>('[data-cond],[data-rec]');
+      if (!t) return;
+      e.stopPropagation(); e.preventDefault();
+      if (t.dataset.cond !== undefined) this.cycleCond(1);
+      else this.pickRecipient(Number(t.dataset.rec));
+    });
   }
 
   /**
@@ -71,8 +79,12 @@ export class RadialMenu {
     this.hasZone = hasZone;
     this.recipients = defaultRecipients ?? [...bots];
     this.condIdx = 0;
-    this.root.style.left = `${x}px`;
-    this.root.style.top = `${y}px`;
+    // Меню целиком на экране; курсор считается от точки касания, а не от сдвинутого центра.
+    const k = window.innerHeight <= 380 ? 0.7 : window.innerHeight <= 500 ? 0.8 : 1;
+    const m = 178 * k;
+    const dx = Math.min(Math.max(x, m), window.innerWidth - m), dy = Math.min(Math.max(y, m), window.innerHeight - m);
+    this.root.style.left = `${dx}px`;
+    this.root.style.top = `${dy}px`;
     this.root.style.marginLeft = '-180px';
     this.root.style.marginTop = '-180px';
     this.root.classList.remove('hidden');
@@ -126,9 +138,9 @@ export class RadialMenu {
     const h = this.hovered();
     ACTIONS.forEach((a, i) => this.sectors[i].classList.toggle('hot', a.id === h));
     const cond = CONDS[this.condIdx];
-    const who = this.recipients.length === this.allBots.length && this.allBots.length > 1
-      ? 'все' : this.recipients.map((i) => this.names[i]).join(', ') || '—';
-    const zoneWarn = cond.id === 'zone' && !this.hasZone ? '<br><span style="color:#ffb3a8">нет метки зоны (Z)</span>' : '';
-    this.center.innerHTML = `<b>${this.title}</b><br>Кому: ${who}<br>Когда: <b>${cond.label}</b>${zoneWarn}<br>${this.targetText}`;
+    const zoneWarn = cond.id === 'zone' && !this.hasZone ? '<div class="warn">нет метки зоны</div>' : '';
+    const recs = this.allBots.map((i) => `<span class="chip ${this.recipients.includes(i) ? 'on' : ''}" data-rec="${i}">${this.names[i]}</span>`).join('');
+    this.center.innerHTML = `<b>${this.title}</b><div class="recs">${recs || '—'}</div>` +
+      `<div class="chip cond" data-cond>КОГДА: ${cond.label} ▸</div>${zoneWarn}<div class="tt">${this.targetText}</div>`;
   }
 }

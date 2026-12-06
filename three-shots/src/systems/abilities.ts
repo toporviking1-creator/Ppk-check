@@ -117,13 +117,18 @@ export class AbilitySystem {
     this.fanLeft = FAN_REAL_TIME;
     this.fanMarks = [];
     sfx.click();
-    g.hud.toast('Веер: ЛКМ — отметить цель (до 4), R — огонь', '', 2.5);
+    g.hud.toast(g.input.touchActive ? 'Веер: тап по врагу или «Отметить» (до 4), «Огонь!» — залп' : 'Веер: ЛКМ — отметить цель (до 4), R — огонь', '', 2.5);
   }
 
-  private markFan(p: Hero) {
+  private markFan(p: Hero) { this.markFanAt(p, new THREE.Vector2(0, 0)); }
+
+  /** Отметить цель Веера по точке экрана (NDC): центр — перекрестие, иначе — тап пальцем. */
+  markFanAt(p: Hero, ndc: THREE.Vector2) {
+    if (!this.fanActive) return;
     const g = this.game;
-    const o = g.camera.position, d = new THREE.Vector3();
-    g.camera.getWorldDirection(d);
+    const rc = new THREE.Raycaster();
+    rc.setFromCamera(ndc, g.camera);
+    const o = rc.ray.origin, d = rc.ray.direction;
     const res = traceShot(g, o, d, 200, p);
     let e: Enemy | null = res.hit && res.hit.team === 'enemy' && res.hit.life === 'ok' ? (res.hit as Enemy) : null;
     if (!e) e = g.orders.enemyNear(res.point, 1.5);
@@ -446,8 +451,9 @@ export class AbilitySystem {
   drawLabels() {
     const g = this.game;
     this.fanMarks.forEach((e, i) => g.hud.label(g, e, 2.7, `✕ ${i + 1}`, 'state-a'));
-    if (this.throwMode) g.hud.prompt.textContent = `Динамит: фитиль ${this.fuse} с (колесо) · ЛКМ — бросить · R — отмена`;
-    if (this.fanActive) g.hud.prompt.textContent = `ВЕЕР: отмечено ${this.fanMarks.length}/${FAN_MAX} · ЛКМ — отметить · R — огонь · ${this.fanLeft.toFixed(1)} с`;
+    const tch = g.input.touchActive;
+    if (this.throwMode) g.hud.prompt.textContent = tch ? `ДИНАМИТ · ФИТИЛЬ ${this.fuse} С · «БРОСОК»` : `Динамит: фитиль ${this.fuse} с (колесо) · ЛКМ — бросить · R — отмена`;
+    if (this.fanActive) g.hud.prompt.textContent = tch ? `ВЕЕР · ${this.fanMarks.length}/${FAN_MAX} · ${this.fanLeft.toFixed(1)} С` : `ВЕЕР: отмечено ${this.fanMarks.length}/${FAN_MAX} · ЛКМ — отметить · R — огонь · ${this.fanLeft.toFixed(1)} с`;
   }
 }
 

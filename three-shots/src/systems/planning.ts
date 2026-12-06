@@ -99,7 +99,7 @@ export class PlanningMode {
         const sel = g.heroes[this.selected];
         const tt = this.target.enemy ? `Цель: ${this.target.enemy.name}` : 'Точка на карте';
         const bots = g.heroes.map((h, i) => (h.isPlayer || h.life !== 'ok' ? -1 : i)).filter((i) => i >= 0);
-        radial.show(px, py, 'Договорились заранее', `${tt}<br><span style="font-size:12px">колесо — когда · 1/2/3 — кому</span>`,
+        radial.show(px, py, 'Договорились заранее', tt + (inp.touchActive ? '' : '<br><span style="font-size:12px">колесо — когда · 1/2/3 — кому</span>'),
           bots, g.heroes.map((h) => h.def.title), g.orders.activeZone() !== null, sel && !sel.isPlayer ? [this.selected] : undefined);
       }
     } else {
@@ -132,8 +132,12 @@ export class PlanningMode {
     const g = this.game;
     const sel = g.heroes[this.selected];
     const cond = g.orders.radial.open ? CONDS[g.orders.radial.condIdx].label : '';
-    g.hud.planbar.innerHTML = `<div class="time">Затаив дыхание · ${Math.max(0, this.left).toFixed(1)} с</div>
-      Выбран: <b>${sel ? sel.def.title : '—'}</b> (1/2/3 или клик по портрету)${cond ? ' · Когда: <b>' + cond + '</b>' : ''}<br>
-      Зажмите ЛКМ на карте — приказ · колесо — когда · Z — метка зоны · WASD — сдвиг камеры · Tab — выйти`;
+    const touch = g.input.touchActive;
+    const help = touch
+      ? 'Коснитесь карты и ведите палец — приказ · стик — сдвиг карты · тап по портрету — выбор героя'
+      : 'Зажмите ЛКМ на карте — приказ · колесо — когда · Z — метка зоны · WASD — сдвиг камеры · Tab — выйти';
+    const html = `<div class="time">ЗАТАИВ ДЫХАНИЕ · ${Math.max(0, this.left).toFixed(1)} С</div>
+      Выбран: <b>${sel ? sel.def.title : '—'}</b>${touch ? '' : ' (1/2/3 или клик по портрету)'}${cond ? ' · Когда: <b>' + cond + '</b>' : ''}<br>${help}`;
+    if (g.hud.planbar.innerHTML !== html) g.hud.planbar.innerHTML = html;
   }
 }

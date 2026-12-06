@@ -23,6 +23,7 @@ export function heroShoot(game: Game, h: Hero, target: THREE.Vector3, opts: { ai
   h.lastShot = game.time;
   const w = h.def.weapon;
   const from = new THREE.Vector3(h.pos.x, h.pos.y + (h.crouched ? 1.0 : 1.45), h.pos.z);
+  h.model.trigger('shoot');
   if (opts.airshot) {
     const up = new THREE.Vector3(h.pos.x + Math.sin(h.yaw) * 2, h.pos.y + 25, h.pos.z + Math.cos(h.yaw) * 2);
     game.effects.tracer(from, up);
@@ -73,6 +74,7 @@ export function heroMelee(game: Game, h: Hero, kind: 'kill' | 'stun', target?: E
   const facing = Math.abs(Math.atan2(Math.sin(e.faceYawTo(h.pos) - e.yaw), Math.cos(e.faceYawTo(h.pos) - e.yaw))) < 0.8;
   if (e.state === 'combat' && facing) game.damage(h, 15, e);
   h.yaw = h.faceYawTo(e.pos);
+  h.model.trigger('melee');
   sfx.melee();
   if (kind === 'kill') { game.damage(e, 999, h, true); game.stats.kills++; }
   else { e.life = 'stunned'; e.speed = 0; game.stats.stuns++; }
@@ -143,6 +145,7 @@ export function interactionHint(game: Game, h: Hero): string {
 
 export function heroInteract(game: Game, h: Hero): boolean {
   if (!h.active) return false;
+  h.model.trigger('interact');
   if (h.carrying) { dropBody(game, h); return true; }
   const ally = nearestDownedAlly(game, h);
   if (ally) { revive(game, h, ally); return true; }

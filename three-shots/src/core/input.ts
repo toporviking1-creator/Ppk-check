@@ -1,6 +1,5 @@
 // Слой ввода. Игра читает только абстрактные «действия» и оси, а не клавиши.
-// Клавиатура+мышь — один из провайдеров; тач-провайдер в будущем будет писать
-// в тот же объект Input, не трогая игровую логику.
+// Клавиатура+мышь и сенсорный экран — два провайдера, пишущих в один объект Input.
 
 export type Action =
   | 'sprint' | 'crouch' | 'cover' | 'interact' | 'aim' | 'fire' | 'shoulder'
@@ -23,6 +22,10 @@ export class Input {
   pointer = { x: 0, y: 0 };
   /** Указатель захвачен (обычный режим) или свободен (меню, планирование). */
   pointerLocked = false;
+  /** Последний ввод был с сенсорного экрана (раскладка, чувствительность, подсказки). */
+  touchActive = false;
+  /** Действия, нажатые «тапом»: отпускаются сами после одного кадра. */
+  private tapQueue = new Set<Action>();
   /** Время удержания действий (с реального времени). */
   private holdStart = new Map<Action, number>();
 
@@ -50,6 +53,12 @@ export class Input {
     const t = this.holdStart.get(a);
     return t === undefined ? 0 : (performance.now() - t) / 1000;
   }
+  /** Короткое нажатие: press сейчас, release — в следующем кадре. */
+  tap(a: Action) {
+    if (this.down.has(a)) return;
+    this.press(a);
+    this.tapQueue.add(a);
+  }
   releaseAll() {
     for (const a of [...this.down]) this.release(a);
   }
@@ -57,6 +66,8 @@ export class Input {
   endFrame() {
     this.pressed.clear();
     this.released.clear();
+    for (const a of this.tapQueue) this.release(a);
+    this.tapQueue.clear();
     this.look.dx = 0;
     this.look.dy = 0;
     this.wheel = 0;
@@ -75,11 +86,15 @@ const KEYMAP: Record<string, Action> = {
 /** Провайдер клавиатуры и мыши. */
 export class KeyboardMouseProvider {
   private keys = new Set<string>();
+  private lastTouch = -1e9;
 
   constructor(private input: Input, private canvas: HTMLElement) {
+    const mark = () => { this.lastTouch = performance.now(); };
+    for (const t of ['touchstart', 'touchend', 'touchcancel']) window.addEventListener(t, mark, { capture: true, passive: true });
     window.addEventListener('keydown', (e) => {
       if (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
       if (e.repeat) return;
+      input.touchActive = false;
       this.keys.add(e.code);
       const a = KEYMAP[e.code];
       if (a) input.press(a);
@@ -98,10 +113,13 @@ export class KeyboardMouseProvider {
     });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('mousedown', (e) => {
+      if (this.fromTouch(e)) return; // эмуляция мыши после касания
+      input.touchActive = false;
       if (e.button === 0) input.press('fire');
       if (e.button === 2) input.press('aim');
     });
     window.addEventListener('mouseup', (e) => {
+      if (this.fromTouch(e)) return;
       if (e.button === 0) input.release('fire');
       if (e.button === 2) input.release('aim');
     });
@@ -119,6 +137,11 @@ export class KeyboardMouseProvider {
     document.addEventListener('pointerlockchange', () => {
       input.pointerLocked = document.pointerLockElement === canvas;
     });
+  }
+
+  private fromTouch(e: MouseEvent): boolean {
+    const caps = (e as MouseEvent & { sourceCapabilities?: { firesTouchEvents?: boolean } }).sourceCapabilities;
+    return !!caps?.firesTouchEvents || performance.now() - this.lastTouch < 1000;
   }
 
   private updateAxes() {
