@@ -108,6 +108,7 @@ export class Hud {
         <div class="bar hp"><i></i></div>
         <div class="row"><span>Доверие</span><span class="tv"></span></div>
         <div class="bar trust"><i></i></div>
+        <div class="row abil"></div>
         <div class="trig"></div>`;
       p.querySelector('.name')!.textContent = h.def.name;
       p.querySelector('.role')!.textContent = h.def.title;
@@ -131,6 +132,7 @@ export class Hud {
       const st = h.life === 'dead' ? 'ПОГИБ' : h.life === 'downed' ? `РАНЕН ${Math.ceil(h.downedTimer)} с` : '';
       p.querySelector('.status')!.textContent = st;
       p.querySelector('.trig')!.textContent = game.bots.portraitLine(h);
+      p.querySelector('.abil')!.textContent = game.abilities.line(h);
     });
   }
 

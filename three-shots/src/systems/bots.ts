@@ -6,7 +6,7 @@ import type { Hero } from '../entities/hero';
 import type { Enemy } from '../entities/enemy';
 import { Navigator } from '../entities/navigator';
 import { dist } from '../entities/character';
-import { heroShoot, heroMelee, FIRE_INTERVAL } from './actions';
+import { heroShoot, heroMelee, FIRE_INTERVAL, revive } from './actions';
 import { reactionDelay, condLabel, zoneName, type Order, type TriggerOrder, type Zone } from './orders';
 import { ACTIONS } from '../ui/radial';
 import { sfx } from '../core/audio';
@@ -302,6 +302,13 @@ export class BotSystem {
   private idle(b: BotBrain, slot: number, dt: number) {
     const h = b.hero, g = this.game, L = g.player;
     h.aiming = false;
+    // Раненый товарищ рядом — поднять.
+    const downed = g.heroes.find((o) => o !== h && o.life === 'downed' && dist(o.pos, h.pos) < 35);
+    if (downed) {
+      if (dist(h.pos, downed.pos) < 1.4) { revive(g, h, downed); b.navi.clear(); }
+      else this.goTo(b, downed.pos, dt);
+      return;
+    }
     if (b.mode === 'hold' || L.life !== 'ok') {
       if (b.holdPos && dist(h.pos, b.holdPos) > 1.2) this.goTo(b, b.holdPos, dt);
       else h.speed = 0;

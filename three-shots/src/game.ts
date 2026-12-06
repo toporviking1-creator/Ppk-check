@@ -251,6 +251,7 @@ export class Game {
     this.playerIndex = i;
     h.isPlayer = true;
     this.bots.onControlChanged(old, h);
+    this.abilities.cancelModes();
     this.tpc.yaw = h.yaw;
     sfx.click();
     this.hud.toast(`Управление: ${h.def.title} — ${h.def.name}`);
@@ -286,7 +287,7 @@ export class Game {
       if (inp.pointerLocked) this.tpc.look(inp.look.dx, inp.look.dy);
     }
 
-    this.timeScale = this.planning.active ? 0.05 : 1;
+    this.timeScale = this.planning.active ? 0.05 : this.abilities.timeScale();
     const dt = realDt * this.timeScale;
     this.time += dt;
     this.pathBudget = 6;
@@ -297,7 +298,7 @@ export class Game {
     } else { this.player.speed = 0; this.player.noise = 0; }
     this.bots.update(dt);
     this.prisoner.update(this, dt);
-    this.abilities.update(dt);
+    this.abilities.update(dt, realDt);
     this.orders.updateZones();
     this.enemySys.update(dt);
     this.noise.clear();
@@ -312,6 +313,7 @@ export class Game {
   private updatePlayerActions() {
     const inp = this.input, p = this.player;
     if (!p.active || this.orders.capturing) return;
+    if (this.abilities.playerInput()) return;
     if (inp.wasPressed('fire')) {
       const aimPt = this.aimPoint();
       heroShoot(this, p, aimPt);
@@ -402,6 +404,7 @@ export class Game {
     this.hud.setAlarm(lv);
     this.hud.prompt.textContent = this.planning.active ? '' : interactionHint(this, p);
     this.hud.beginLabels();
+    this.abilities.drawLabels();
     this.enemySys.drawLabels(inspect);
     this.bots.drawLabels();
     for (const z of this.orders.zones)
