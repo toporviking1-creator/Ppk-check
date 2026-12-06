@@ -29,6 +29,8 @@ export class BotBrain {
   queued: { order: Order; at: number } | null = null;
   running: Running | null = null;
   triggers: TriggerOrder[] = [];
+  /** Приказы, сработавшие одновременно: выполняются по очереди. */
+  after: Order[] = [];
   mode: 'follow' | 'hold' = 'follow';
   holdPos: { x: number; z: number } | null = null;
   readonly navi = new Navigator();
@@ -114,6 +116,7 @@ export class BotSystem {
       // Если сработало два — выполняем первое, второе встаёт следом.
       const t = hit[0];
       b.queued = { order: t.order, at: this.game.time + reactionDelay(b.trust) * 0.6 };
+      b.after.push(...hit.slice(1).map((x) => x.order));
       b.hero.say('Есть!', 'ok', 1.2);
       n++;
     }
@@ -143,6 +146,7 @@ export class BotSystem {
   onHeroDead(h: Hero) {
     const b = this.brain(h);
     b.triggers = [];
+    b.after = [];
     b.running = null;
     b.queued = null;
   }
@@ -178,6 +182,7 @@ export class BotSystem {
   /** Завершение приказа. quiet — без изменения доверия. */
   finish(b: BotBrain, success: boolean, quiet = false) {
     b.running = null;
+    if (b.after.length && !b.queued) b.queued = { order: b.after.shift()!, at: this.game.time + 0.1 };
     void success; void quiet;
   }
 

@@ -15,7 +15,7 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: var(--text);
   font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
 canvas#game { display: block; width: 100vw; height: 100vh; transition: filter 0.3s; }
-canvas#game.planning { filter: saturate(0.45) brightness(0.92) contrast(1.05); }
+canvas#game.planning { filter: saturate(0.5) brightness(1.08); }
 
 #hud { position: fixed; inset: 0; pointer-events: none; user-select: none; }
 .panel { background: var(--panel); border: 2px solid var(--border); border-radius: 8px; color: var(--text); }
@@ -94,7 +94,7 @@ canvas#game.planning { filter: saturate(0.45) brightness(0.92) contrast(1.05); }
 #radial .center { position: absolute; left: 50%; top: 50%; width: 168px; margin: -62px 0 0 -84px; padding: 6px; text-align: center; font-size: 13px; line-height: 1.4; }
 #radial .center b { color: var(--accent); }
 
-#planbar { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); padding: 8px 16px; font-size: 15px; text-align: center; }
+#planbar { position: absolute; left: 50%; bottom: 168px; transform: translateX(-50%); padding: 8px 16px; font-size: 15px; text-align: center; }
 #planbar.hidden { display: none; }
 #planbar .time { font-size: 22px; font-weight: 800; color: var(--info); }
 

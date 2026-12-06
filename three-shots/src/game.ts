@@ -18,7 +18,7 @@ import { Prisoner } from './entities/prisoner';
 import { NoiseSystem } from './systems/noise';
 import { Effects } from './systems/effects';
 import { traceShot } from './systems/combat';
-import { OrderController } from './systems/orders';
+import { OrderController, zoneName } from './systems/orders';
 import { AbilitySystem } from './systems/abilities';
 import { heroShoot, heroMelee, heroInteract, interactionHint } from './systems/actions';
 import type { Character } from './entities/character';
@@ -392,7 +392,9 @@ export class Game {
     this.hud.crosshair.className = this.planning.active ? 'hidden' : p.aiming ? '' : 'small';
     this.hud.setNoise(p.noise);
     this.hud.updatePortraits(this);
-    this.hud.info.textContent = `${Math.round(this.fps)} FPS`;
+    const pl = this.planning;
+    const tab = pl.active ? 'идёт' : pl.cooldown > 0 ? `${Math.ceil(pl.cooldown)} с` : this.enemySys.playerDetected() ? 'недоступно' : 'готово';
+    this.hud.info.textContent = `«Затаив дыхание» [Tab]: ${tab} · ${Math.round(this.fps)} FPS`;
     const inspect = this.planning.active || this.input.isDown('inspect');
     this.enemySys.drawCones(inspect);
     this.bots.drawPlanLines(this.planning.active);
@@ -402,6 +404,8 @@ export class Game {
     this.hud.beginLabels();
     this.enemySys.drawLabels(inspect);
     this.bots.drawLabels();
+    for (const z of this.orders.zones)
+      this.hud.label(this, new THREE.Vector3(z.pos.x, 1.2, z.pos.z), 0, `Зона ${zoneName(z)}`, 'wait');
     if (this.prisoner.tied && this.prisoner.life === 'ok' && (inspect || dist(p.pos, this.prisoner.pos) < 12))
       this.hud.label(this, this.prisoner, 1.6, 'Пленник', 'ok');
     this.hud.endLabels();
