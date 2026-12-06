@@ -18,6 +18,8 @@ import { Prisoner } from './entities/prisoner';
 import { NoiseSystem } from './systems/noise';
 import { Effects } from './systems/effects';
 import { traceShot } from './systems/combat';
+import { OrderController } from './systems/orders';
+import { AbilitySystem } from './systems/abilities';
 import { heroShoot, heroMelee, heroInteract, interactionHint } from './systems/actions';
 import type { Character } from './entities/character';
 import { dist } from './entities/character';
@@ -46,6 +48,8 @@ export class Game {
   readonly enemySys: EnemySystem;
   readonly noise = new NoiseSystem();
   readonly effects: Effects;
+  readonly orders: OrderController;
+  readonly abilities: AbilitySystem;
   readonly prisoner: Prisoner;
   stats: Stats = { kills: 0, stuns: 0, alarms: 0, bodiesFound: 0, shotsFired: 0, ordersGiven: 0, ordersFailed: 0 };
   /** Глобальная тревога: время начала (или -1). */
@@ -111,6 +115,8 @@ export class Game {
     this.enemySys = new EnemySystem(this);
     this.prisoner = new Prisoner(this.scene, this.town.prisoner.x, this.town.prisoner.z);
     this.bots = new BotSystem(this);
+    this.orders = new OrderController(this);
+    this.abilities = new AbilitySystem(this);
     this.planning = new PlanningMode(this);
     this.hud.buildPortraits(this);
     this.hud.objective.innerHTML = '<b>Цель:</b> освободить пленника на складе и уйти через мост на восток.';
@@ -271,7 +277,8 @@ export class Game {
 
     if (inp.wasPressed('hints')) this.hud.hints.classList.toggle('hidden');
     this.planning.updateInput(realDt);
-    if (!this.planning.active) {
+    if (!this.planning.active) this.orders.update();
+    if (!this.planning.active && !this.orders.capturing) {
       if (inp.wasPressed('hero1')) this.switchTo(0);
       if (inp.wasPressed('hero2')) this.switchTo(1);
       if (inp.wasPressed('hero3')) this.switchTo(2);
@@ -290,6 +297,8 @@ export class Game {
     } else { this.player.speed = 0; this.player.noise = 0; }
     this.bots.update(dt);
     this.prisoner.update(this, dt);
+    this.abilities.update(dt);
+    this.orders.updateZones();
     this.enemySys.update(dt);
     this.noise.clear();
     this.separate();
@@ -302,7 +311,7 @@ export class Game {
 
   private updatePlayerActions() {
     const inp = this.input, p = this.player;
-    if (!p.active) return;
+    if (!p.active || this.orders.capturing) return;
     if (inp.wasPressed('fire')) {
       const aimPt = this.aimPoint();
       heroShoot(this, p, aimPt);
@@ -386,6 +395,7 @@ export class Game {
     this.hud.info.textContent = `${Math.round(this.fps)} FPS`;
     const inspect = this.planning.active || this.input.isDown('inspect');
     this.enemySys.drawCones(inspect);
+    this.bots.drawPlanLines(this.planning.active);
     const lv = this.enemySys.alarmLevel();
     this.hud.setAlarm(lv);
     this.hud.prompt.textContent = this.planning.active ? '' : interactionHint(this, p);

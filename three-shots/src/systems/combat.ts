@@ -34,6 +34,12 @@ export interface ShotResult { hit: Character | null; point: THREE.Vector3; t: nu
 export function traceShot(game: Game, from: V3, dir: V3, range: number, ignore: Character | null, includeDown = false): ShotResult {
   const tw = game.world.raycast(from, dir, range);
   let best = Math.min(tw, range);
+  // Земля (y = 0) вне оврага.
+  if (dir.y < -1e-4) {
+    const tg = -from.y / dir.y;
+    const gx = from.x + dir.x * tg;
+    if (tg > 0 && tg < best && !(gx > 42 && gx < 50)) best = tg;
+  }
   let hit: Character | null = null;
   for (const c of game.allCharacters()) {
     if (c === ignore || c.carriedBy) continue;

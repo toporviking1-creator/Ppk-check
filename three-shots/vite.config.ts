@@ -9,5 +9,5 @@ export default defineConfig(({ mode }) => ({
     outDir: mode === 'single' ? 'dist-single' : 'dist',
     chunkSizeWarningLimit: 2000,
   },
-  test: { environment: 'node' },
+  test: { environment: "node", include: ["tests/**/*.test.ts"] },
 }));
