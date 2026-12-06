@@ -28,7 +28,7 @@ export type HeroEventKind = 'shot' | 'damaged' | 'downed' | 'whistle' | 'zone' |
 
 export interface Stats {
   kills: number; stuns: number; alarms: number; bodiesFound: number;
-  shotsFired: number; ordersGiven: number; ordersFailed: number;
+  shotsFired: number; ordersGiven: number; ordersFailed: number; refusals: number;
 }
 
 export class Game {
@@ -51,7 +51,7 @@ export class Game {
   readonly orders: OrderController;
   readonly abilities: AbilitySystem;
   readonly prisoner: Prisoner;
-  stats: Stats = { kills: 0, stuns: 0, alarms: 0, bodiesFound: 0, shotsFired: 0, ordersGiven: 0, ordersFailed: 0 };
+  stats: Stats = { kills: 0, stuns: 0, alarms: 0, bodiesFound: 0, shotsFired: 0, ordersGiven: 0, ordersFailed: 0, refusals: 0 };
   /** Глобальная тревога: время начала (или -1). */
   alarmSince = -1;
   private executionWarned = false;
@@ -219,7 +219,7 @@ export class Game {
       this.stats.alarms++;
       sfx.alert();
       this.hud.toast(spotted ? `ТРЕВОГА! ${h.def.name} замечен(а): ${e.name}` : 'ТРЕВОГА!', 'bad', 4);
-      this.bots.onAlarm();
+      this.bots.onAlarm(h);
     }
   }
 

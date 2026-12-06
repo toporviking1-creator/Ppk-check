@@ -9,11 +9,16 @@ import { dist } from '../entities/character';
 import { heroShoot, heroMelee, FIRE_INTERVAL, revive } from './actions';
 import { reactionDelay, condLabel, zoneName, type Order, type TriggerOrder, type Zone } from './orders';
 import { ACTIONS } from '../ui/radial';
+import { ballistic } from './abilities';
 import { sfx } from '../core/audio';
 import { SPEED } from './player';
 import { escapeHtml } from './enemies';
 
 export const MAX_TRIGGERS = 2;
+/** Изменения доверия. */
+export const TRUST = { success: 6, survived: 4, hurt: -10, failed: -15, spotted: -8 };
+export const REFUSE_BELOW = 20;
+const REFUSALS = ['Туда? Без меня.', 'Я ещё жить хочу.', 'Опять под пули? Нет.', 'Сам иди, начальник.'];
 
 interface Running {
   order: Order;
@@ -39,6 +44,12 @@ export class BotBrain {
   /** Цель самообороны / свободного боя. */
   engage: Enemy | null = null;
   nextShot = 0;
+  /** Всплывающее изменение доверия. */
+  trustFx: { text: string; until: number; good: boolean } | null = null;
+  /** Следующий самостоятельный бросок динамита (характер). */
+  nextDyn = 0;
+  /** Позицию заняли по характеру при тревоге — после тревоги вернуться к игроку. */
+  temperHold = false;
   /** Позиция для фланга (характер скаута). */
   flankPos: { x: number; z: number } | null = null;
   constructor(readonly hero: Hero) {}
@@ -99,7 +110,10 @@ export class BotSystem {
     if (cond) this.fire((t) => t.cond === cond && t.order.issuer === h);
     // Ранение бота во время приказа — минус доверие (учтём при завершении).
     const b = this.brains.get(h);
-    if (b?.running && (kind === 'damaged' || kind === 'downed')) b.running.hurt = true;
+    if (b?.running && (kind === 'damaged' || kind === 'downed')) {
+      b.running.hurt = true;
+      if (kind === 'downed') this.finish(b, false);
+    }
   }
 
   onZoneEntered(h: Hero, z: Zone): boolean {
@@ -128,7 +142,50 @@ export class BotSystem {
     for (const b of this.brains.values()) if (!b.hero.isPlayer) b.freeFire = true;
   }
 
-  onAlarm() {}
+  /** Тревога. spotted — герой, которого заметили. */
+  onAlarm(spotted?: Hero) {
+    for (const b of this.brains.values()) {
+      const h = b.hero;
+      if (h.isPlayer || h.life !== 'ok') continue;
+      if (spotted === h && b.running) {
+        this.changeTrust(b, TRUST.spotted);
+        h.say('Меня заметили!', 'fail');
+      }
+      if (b.running) continue;
+      // Характер при тревоге (без приказа).
+      if (h.def.role === 'gunslinger') {
+        b.mode = 'hold';
+        b.temperHold = true;
+        b.holdPos = { x: h.pos.x, z: h.pos.z };
+        h.crouched = true;
+        h.say('Держу позицию!', 'warn');
+      } else if (h.def.role === 'scout') {
+        b.flankPos = this.findFlank(h);
+        if (b.flankPos) { b.mode = 'hold'; b.temperHold = true; b.holdPos = b.flankPos; h.say('Ухожу во фланг', 'warn'); }
+      } else {
+        h.say('Прячусь!', 'warn');
+      }
+    }
+  }
+
+  /** Позиция сбоку от линии «враг — игрок», у укрытия. */
+  private findFlank(h: Hero): { x: number; z: number } | null {
+    const g = this.game;
+    const foe = g.enemies.filter((e) => e.active && e.state === 'combat').sort((a, c) => dist(a.pos, h.pos) - dist(c.pos, h.pos))[0];
+    if (!foe) return null;
+    const dx = h.pos.x - foe.pos.x, dz = h.pos.z - foe.pos.z;
+    const d = Math.hypot(dx, dz) || 1;
+    let best: { x: number; z: number } | null = null, bestScore = -Infinity;
+    for (const side of [-1, 1]) for (const r of [8, 11, 14]) {
+      const c = { x: h.pos.x + (-dz / d) * side * r, z: h.pos.z + (dx / d) * side * r };
+      if (!g.nav.isFreeAt(c)) continue;
+      const cover = g.world.nearestCover({ x: c.x, y: 0, z: c.z }, 1.6);
+      const hidden = g.world.segmentBlocked(foe.eye(), { x: c.x, y: 1.0, z: c.z });
+      const score = (cover ? 3 : 0) + (hidden ? 4 : 0) - r * 0.1;
+      if (score > bestScore) { bestScore = score; best = c; }
+    }
+    return best;
+  }
 
   onControlChanged(old: Hero, now: Hero) {
     const bo = this.brain(old);
@@ -161,6 +218,7 @@ export class BotSystem {
       const slot = k++;
       const b = this.brain(h);
       if (h.life !== 'ok') { h.speed = 0; h.noise = 0; h.aiming = false; continue; }
+      if (b.temperHold && g.enemySys.alarmLevel() < 3) { b.temperHold = false; b.mode = 'follow'; }
       if (b.queued && g.time >= b.queued.at) this.start(b);
       if (b.running) this.runOrder(b, dt);
       else this.idle(b, slot, dt);
@@ -174,16 +232,55 @@ export class BotSystem {
     const o = b.queued!.order;
     b.queued = null;
     b.navi.clear();
+    // Низкое доверие: отказ идти в опасную зону.
+    if (b.trust < REFUSE_BELOW && ['move', 'attack', 'cover', 'ability'].includes(o.action) && this.dangerous(o)) {
+      const line = REFUSALS[Math.floor(Math.random() * REFUSALS.length)];
+      b.hero.say(line, 'fail', 3);
+      sfx.fail();
+      this.game.hud.toast(`${b.hero.def.title} отказывается: «${line}» (доверие ${Math.round(b.trust)})`, 'bad', 3.5);
+      this.game.stats.refusals++;
+      return;
+    }
     b.running = { order: o, startHp: b.hero.hp, hurt: false, arrived: false };
+    b.temperHold = false;
     if (o.action === 'follow') { b.mode = 'follow'; this.finish(b, true, true); return; }
     if (o.action === 'wait') { b.mode = 'hold'; b.holdPos = { x: b.hero.pos.x, z: b.hero.pos.z }; b.hero.crouched = true; this.finish(b, true, true); return; }
   }
 
   /** Завершение приказа. quiet — без изменения доверия. */
   finish(b: BotBrain, success: boolean, quiet = false) {
+    const r = b.running;
     b.running = null;
     if (b.after.length && !b.queued) b.queued = { order: b.after.shift()!, at: this.game.time + 0.1 };
-    void success; void quiet;
+    if (quiet || !r) return;
+    let delta = 0;
+    if (success) delta += TRUST.success;
+    if (success && !r.hurt && b.hero.life === 'ok') delta += TRUST.survived;
+    if (r.hurt) delta += TRUST.hurt;
+    if (!success) delta += TRUST.failed;
+    this.changeTrust(b, delta);
+  }
+
+  changeTrust(b: BotBrain, delta: number) {
+    if (!delta) return;
+    const before = b.trust;
+    b.trust = Math.max(0, Math.min(100, b.trust + delta));
+    const d = Math.round(b.trust - before);
+    if (d) b.trustFx = { text: `доверие ${d > 0 ? '+' : ''}${d}`, until: performance.now() / 1000 + 2, good: d > 0 };
+  }
+
+  /** Опасна ли точка приказа: в поле зрения бандита или рядом с встревоженными. */
+  dangerous(o: Order): boolean {
+    const g = this.game;
+    const p = o.target?.active ? o.target.pos : o.point;
+    const pt = { x: p.x, y: 1.2, z: p.z };
+    for (const e of g.enemies) {
+      if (!e.active) continue;
+      const d = dist(e.pos, p);
+      if ((e.state === 'combat' || e.state === 'search') && d < 14) return true;
+      if (e.canSeePoint(g, pt, e.viewRange)) return true;
+    }
+    return false;
   }
 
   private runOrder(b: BotBrain, dt: number) {
@@ -340,11 +437,29 @@ export class BotSystem {
     if (b.running?.order.action === 'attack' || b.running?.order.action === 'ability') return;
     const alarm = g.enemySys.alarmLevel() === 3;
     if (!alarm && !b.freeFire) { if (!b.running) h.aiming = false; return; }
+    // Подрывник по характеру бросает динамит в кучу врагов.
+    if (alarm && h.def.role === 'demolition' && !b.running && (h.charges.dynamite ?? 0) >= 2 && g.time > b.nextDyn) {
+      for (const e of g.enemies) {
+        if (!e.active || e.state !== 'combat' || dist(e.pos, h.pos) > 20 || dist(e.pos, h.pos) < 8) continue;
+        const near = g.enemies.filter((o) => o.active && dist(o.pos, e.pos) < 4).length;
+        if (near >= 2 && this.canShoot(h, e)) {
+          b.nextDyn = g.time + 20;
+          const from = new THREE.Vector3(h.pos.x, h.pos.y + 1.6, h.pos.z);
+          g.abilities.throwDynamite(h, ballistic(from, e.pos), 2);
+          h.say('Ложись!', 'warn');
+          return;
+        }
+      }
+    }
     // Цель: видимый враг в бою (или любой видимый при «Начали»).
+    // Стрелок по характеру при тревоге стреляет первым — по любому видимому врагу.
+    const eager = b.freeFire || (alarm && h.def.role === 'gunslinger');
+    // Скаут бьёт только тех, кто на него не смотрит.
     let best: Enemy | null = null, bd = h.def.weapon.range * 0.9;
     for (const e of g.enemies) {
       if (!e.active) continue;
-      if (!b.freeFire && e.state !== 'combat') continue;
+      if (!eager && e.state !== 'combat') continue;
+      if (h.def.role === 'scout' && !b.freeFire && e.target === h && e.canSeeHero(g, h)) continue;
       const d = dist(h.pos, e.pos);
       if (d < bd && this.canShoot(h, e)) { best = e; bd = d; }
     }
@@ -358,6 +473,7 @@ export class BotSystem {
     for (const h of g.heroes) {
       if (h.isPlayer || h.life === 'dead') continue;
       const b = this.brain(h);
+      if (b.trustFx && b.trustFx.until > now) g.hud.label(g, h, 2.95, b.trustFx.text, b.trustFx.good ? 'ok' : 'warn');
       if (h.bubble && h.bubble.until > now) {
         g.hud.label(g, h, 2.45, escapeHtml(h.bubble.text), h.bubble.kind);
       } else if (b.triggers.length) {
