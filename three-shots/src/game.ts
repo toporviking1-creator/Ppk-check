@@ -12,6 +12,22 @@ import { Hud } from './ui/hud';
 import { BotSystem } from './systems/bots';
 import { PlanningMode } from './systems/planning';
 import type { HeroDef } from './data/heroes';
+import { EnemySystem } from './systems/enemies';
+import { Enemy, DIFFICULTY } from './entities/enemy';
+import { Prisoner } from './entities/prisoner';
+import { NoiseSystem } from './systems/noise';
+import { Effects } from './systems/effects';
+import { traceShot } from './systems/combat';
+import { heroShoot, heroMelee, heroInteract, interactionHint } from './systems/actions';
+import type { Character } from './entities/character';
+import { dist } from './entities/character';
+
+export type HeroEventKind = 'shot' | 'damaged' | 'downed' | 'whistle' | 'zone' | 'melee' | 'revive';
+
+export interface Stats {
+  kills: number; stuns: number; alarms: number; bodiesFound: number;
+  shotsFired: number; ordersGiven: number; ordersFailed: number;
+}
 
 export class Game {
   readonly renderer: THREE.WebGLRenderer;
@@ -27,6 +43,17 @@ export class Game {
   readonly heroes: Hero[] = [];
   readonly bots: BotSystem;
   readonly planning: PlanningMode;
+  readonly enemySys: EnemySystem;
+  readonly noise = new NoiseSystem();
+  readonly effects: Effects;
+  readonly prisoner: Prisoner;
+  stats: Stats = { kills: 0, stuns: 0, alarms: 0, bodiesFound: 0, shotsFired: 0, ordersGiven: 0, ordersFailed: 0 };
+  /** Глобальная тревога: время начала (или -1). */
+  alarmSince = -1;
+  private executionWarned = false;
+  /** Лимит поисков пути за кадр. */
+  pathBudget = 6;
+  private autoSwitchAt = -1;
   playerIndex = 0;
   /** Игровое время (с замедлением) и реальное время миссии. */
   time = 0;
@@ -80,6 +107,9 @@ export class Game {
     });
     this.heroes[0].isPlayer = true;
 
+    this.effects = new Effects(this.scene);
+    this.enemySys = new EnemySystem(this);
+    this.prisoner = new Prisoner(this.scene, this.town.prisoner.x, this.town.prisoner.z);
     this.bots = new BotSystem(this);
     this.planning = new PlanningMode(this);
     this.hud.buildPortraits(this);
@@ -93,6 +123,111 @@ export class Game {
   }
 
   get player(): Hero { return this.heroes[this.playerIndex]; }
+  get enemies(): Enemy[] { return this.enemySys.list; }
+
+  *allCharacters(): Iterable<Character> {
+    yield* this.heroes;
+    yield* this.enemySys.list;
+    yield this.prisoner;
+  }
+
+  /** События героя — для триггер-приказов (этап 5). */
+  heroEvent(kind: HeroEventKind, h: Hero) {
+    if (kind === 'shot') this.stats.shotsFired++;
+    this.bots.onHeroEvent(kind, h);
+  }
+
+  /** Нанести урон персонажу. */
+  damage(c: Character, amount: number, source: Character | null, silent = false) {
+    if (c.life === 'dead') return;
+    if (c instanceof Enemy) {
+      if (c.life !== 'ok') { c.life = 'dead'; return; }
+      c.hp -= amount;
+      if (c.hp <= 0) {
+        c.life = 'dead';
+        c.carrying = null;
+        if (source && source.team === 'hero' && !silent && amount < 999) this.stats.kills++;
+      } else if (source && source.team === 'hero') {
+        c.enterCombat(this, source as Hero, true);
+      }
+      return;
+    }
+    if (c instanceof Hero) {
+      if (c.life === 'downed') { c.life = 'dead'; this.onHeroDead(c); return; }
+      c.hp -= amount;
+      this.heroEvent('damaged', c);
+      if (c.isPlayer) this.flashDamage();
+      if (c.hp <= 0) {
+        c.hp = 0;
+        c.life = 'downed';
+        c.downedTimer = 30;
+        c.cover = null;
+        if (c.carrying) { c.carrying.carriedBy = null; c.carrying = null; }
+        this.hud.toast(`${c.def.name} ранен(а)! Поднимите за 30 с`, 'bad', 4);
+        this.heroEvent('downed', c);
+        if (c.isPlayer) this.autoSwitchAt = this.time + 1.5;
+      }
+      return;
+    }
+    if (c === this.prisoner) {
+      c.hp -= amount;
+      if (c.hp <= 0) { c.life = 'dead'; this.onPrisonerDead(); }
+    }
+  }
+
+  private flashDamage() {
+    document.body.animate([{ boxShadow: 'inset 0 0 120px #ff0000' }, { boxShadow: 'inset 0 0 0 transparent' }], { duration: 400 });
+  }
+
+  onHeroDead(h: Hero) {
+    this.hud.toast(`${h.def.name} погиб(ла)`, 'bad', 4);
+    this.bots.onHeroDead(h);
+  }
+  onPrisonerDead() {
+    this.hud.toast('Пленник погиб', 'bad', 5);
+  }
+
+  /** Выстрел бандита по герою. */
+  enemyShoot(e: Enemy, t: Hero) {
+    const from = e.eye();
+    const aim = t.chest();
+    if (this.world.segmentBlocked(from, aim)) return;
+    const d = dist(e.pos, t.pos);
+    let p = Math.max(0.12, Math.min(0.62, 0.62 - d * 0.013));
+    if (t.crouched) p *= 0.75;
+    if (t.speed > 4) p *= 0.75;
+    if (t.cover) p *= t.cover.low ? 0.6 : 0.8;
+    const hit = Math.random() < p;
+    const end = hit ? aim : { x: aim.x + (Math.random() - 0.5) * 2.5, y: aim.y + (Math.random() - 0.3) * 1.5, z: aim.z + (Math.random() - 0.5) * 2.5 };
+    this.effects.tracer(from, end, 0xffb07a);
+    this.effects.flash(from, 0xffb07a, 0.2);
+    sfx.shot();
+    if (hit) this.damage(t, DIFFICULTY.damage, e);
+    this.noise.emit({ pos: e.pos.clone(), radius: 40, kind: 'shot', reaction: 'alarm', muffled: true, source: e });
+  }
+
+  /** Бандит поднял тревогу. */
+  onEnemyAlarm(e: Enemy, h: Hero, spotted: boolean) {
+    if (this.alarmSince < 0) {
+      this.alarmSince = this.time;
+      this.stats.alarms++;
+      sfx.alert();
+      this.hud.toast(spotted ? `ТРЕВОГА! ${h.def.name} замечен(а): ${e.name}` : 'ТРЕВОГА!', 'bad', 4);
+      this.bots.onAlarm();
+    }
+  }
+
+  prisonerInteractable(h: Hero): boolean {
+    return this.prisoner.tied && this.prisoner.life === 'ok' && dist(h.pos, this.prisoner.pos) < 1.8;
+  }
+  freePrisoner(h: Hero) {
+    this.prisoner.tied = false;
+    this.prisoner.leader = h;
+    this.prisoner.crouched = false;
+    this.prisoner.say('Спасибо! Уходим!', 'ok');
+    this.hud.toast('Пленник свободен — ведите его через мост на восток', 'ok', 5);
+    sfx.confirm();
+  }
 
   start() {
     this.running = true;
@@ -147,12 +282,89 @@ export class Game {
     this.timeScale = this.planning.active ? 0.05 : 1;
     const dt = realDt * this.timeScale;
     this.time += dt;
+    this.pathBudget = 6;
 
-    if (!this.planning.active) updatePlayer(this, this.player, dt);
-    else { this.player.speed = 0; this.player.noise = 0; }
+    if (!this.planning.active) {
+      updatePlayer(this, this.player, dt);
+      this.updatePlayerActions();
+    } else { this.player.speed = 0; this.player.noise = 0; }
     this.bots.update(dt);
+    this.prisoner.update(this, dt);
+    this.enemySys.update(dt);
+    this.noise.clear();
+    this.separate();
+    this.updateHeroesLife(dt);
+    this.updateAlarm();
 
-    for (const h of this.heroes) h.syncModel(dt);
+    for (const c of this.allCharacters()) c.syncModel(dt);
+    this.effects.update(realDt);
+  }
+
+  private updatePlayerActions() {
+    const inp = this.input, p = this.player;
+    if (!p.active) return;
+    if (inp.wasPressed('fire')) {
+      const aimPt = this.aimPoint();
+      heroShoot(this, p, aimPt);
+    }
+    if (inp.wasPressed('melee')) heroMelee(this, p, 'kill');
+    if (inp.wasPressed('stun')) heroMelee(this, p, 'stun');
+    if (inp.wasPressed('interact')) heroInteract(this, p);
+  }
+
+  /** Точка, на которую смотрит прицел (центр экрана). */
+  aimPoint(range = 200): THREE.Vector3 {
+    const o = this.camera.position;
+    const d = new THREE.Vector3();
+    this.camera.getWorldDirection(d);
+    return traceShot(this, o, d, range, this.player).point;
+  }
+
+  /** Раздвигаем персонажей, чтобы не стояли друг в друге. */
+  private separate() {
+    const list: Character[] = [];
+    for (const c of this.allCharacters()) if (c.life === 'ok' && !c.carriedBy && c.pos.y < 1) list.push(c);
+    for (let i = 0; i < list.length; i++)
+      for (let j = i + 1; j < list.length; j++) {
+        const a = list[i], b = list[j];
+        const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 > 0.49 || d2 < 1e-6) continue;
+        const d = Math.sqrt(d2), push = (0.7 - d) / 2;
+        a.pos.x -= (dx / d) * push; a.pos.z -= (dz / d) * push;
+        b.pos.x += (dx / d) * push; b.pos.z += (dz / d) * push;
+        this.world.resolveCircle(a.pos, a.radius);
+        this.world.resolveCircle(b.pos, b.radius);
+      }
+  }
+
+  private updateHeroesLife(dt: number) {
+    for (const h of this.heroes) {
+      if (h.life === 'downed') {
+        h.downedTimer -= dt;
+        if (h.downedTimer <= 0) { h.life = 'dead'; this.onHeroDead(h); }
+      }
+    }
+    if (this.autoSwitchAt > 0 && this.time > this.autoSwitchAt) {
+      this.autoSwitchAt = -1;
+      if (this.player.life !== 'ok') {
+        const i = this.heroes.findIndex((h) => h.life === 'ok');
+        if (i >= 0) this.switchTo(i);
+      }
+    }
+  }
+
+  private updateAlarm() {
+    const lv = this.enemySys.alarmLevel();
+    if (lv < 3 && this.alarmSince >= 0) { this.alarmSince = -1; this.executionWarned = false; }
+    // При затянувшейся тревоге тюремщик идёт к пленнику.
+    if (lv === 3 && this.alarmSince >= 0 && this.prisoner.tied && this.prisoner.life === 'ok' && this.time - this.alarmSince > 8) {
+      const g = this.enemies.find((e) => e.spawn.prisonerGuard && e.active && !e.trapped);
+      if (g && !g.executing) {
+        g.executing = true;
+        if (!this.executionWarned) { this.executionWarned = true; this.hud.toast('Тюремщик идёт к пленнику! Спешите!', 'bad', 5); }
+      }
+    }
   }
 
   private render(realDt: number) {
@@ -172,8 +384,16 @@ export class Game {
     this.hud.setNoise(p.noise);
     this.hud.updatePortraits(this);
     this.hud.info.textContent = `${Math.round(this.fps)} FPS`;
+    const inspect = this.planning.active || this.input.isDown('inspect');
+    this.enemySys.drawCones(inspect);
+    const lv = this.enemySys.alarmLevel();
+    this.hud.setAlarm(lv);
+    this.hud.prompt.textContent = this.planning.active ? '' : interactionHint(this, p);
     this.hud.beginLabels();
+    this.enemySys.drawLabels(inspect);
     this.bots.drawLabels();
+    if (this.prisoner.tied && this.prisoner.life === 'ok' && (inspect || dist(p.pos, this.prisoner.pos) < 12))
+      this.hud.label(this, this.prisoner, 1.6, 'Пленник', 'ok');
     this.hud.endLabels();
     this.renderer.render(this.scene, this.camera);
   }

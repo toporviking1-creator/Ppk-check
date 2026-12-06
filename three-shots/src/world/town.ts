@@ -272,8 +272,8 @@ export function buildTown(scene: THREE.Scene, world: World): TownData {
     { name: 'Часовой на башне', pos: { x: 2, z: -15.9 }, y: 7.25, yaw: 0, viewRange: 34 },
     { name: 'Громила у салуна', pos: { x: -29, z: -8.6 }, yaw: 0.2 },
     { name: 'Картёжник у салуна', pos: { x: -22, z: -8.6 }, yaw: -0.3 },
-    { name: 'Патруль улицы А', route: [{ x: -42, z: 2 }, { x: 8, z: 2 }, { x: 8, z: -2.5 }, { x: -42, z: -2.5 }], phase: 0 },
-    { name: 'Патруль улицы Б', route: [{ x: -42, z: 2 }, { x: 8, z: 2 }, { x: 8, z: -2.5 }, { x: -42, z: -2.5 }], phase: 0.5 },
+    { name: 'Патруль улицы А', route: [{ x: -38, z: 2 }, { x: 8, z: 2 }, { x: 8, z: -2.5 }, { x: -38, z: -2.5 }], phase: 0 },
+    { name: 'Патруль улицы Б', route: [{ x: -38, z: 2 }, { x: 8, z: 2 }, { x: 8, z: -2.5 }, { x: -38, z: -2.5 }], phase: 0.5 },
     { name: 'Патруль за салуном', route: [{ x: -38, z: -7 }, { x: -38, z: -28 }, { x: -14, z: -28 }, { x: -14, z: -7 }] },
     { name: 'Конюх', route: [{ x: -40, z: 7 }, { x: -40, z: 26 }, { x: -12, z: 26 }, { x: -12, z: 7.5 }], phase: 0.3 },
     { name: 'Сторож конюшни', pos: { x: -27, z: 8.6 }, yaw: Math.PI },
@@ -286,7 +286,7 @@ export function buildTown(scene: THREE.Scene, world: World): TownData {
   ];
 
   return {
-    spawn: [{ x: -66, z: 0 }, { x: -67.5, z: 1.8 }, { x: -67.5, z: -1.8 }],
+    spawn: [{ x: -68, z: -27 }, { x: -69.5, z: -25.3 }, { x: -69.5, z: -28.7 }],
     enemies,
     prisoner: { x: 30.2, z: 20 },
     exit,

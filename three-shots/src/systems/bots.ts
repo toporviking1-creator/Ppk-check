@@ -11,4 +11,7 @@ export class BotSystem {
     for (const h of this.game.heroes) if (!h.isPlayer) { h.speed = 0; void dt; }
   }
   drawLabels() {}
+  onHeroEvent(_k: string, _h: Hero) {}
+  onHeroDead(_h: Hero) {}
+  onAlarm() {}
 }

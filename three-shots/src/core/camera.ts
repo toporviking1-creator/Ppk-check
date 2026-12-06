@@ -39,8 +39,8 @@ export class ThirdPersonCamera {
     const pivot = new THREE.Vector3(target.pos.x, target.pos.y + pivotY, target.pos.z);
     const f = this.forward();
     const r = this.right();
-    const dist = THREE.MathUtils.lerp(this.dist, 1.5, this.aimBlend);
-    const side = THREE.MathUtils.lerp(0.65, 0.55, this.aimBlend) * this.shoulderBlend;
+    const dist = THREE.MathUtils.lerp(this.dist, 2.0, this.aimBlend);
+    const side = THREE.MathUtils.lerp(0.7, 0.85, this.aimBlend) * this.shoulderBlend;
     const shoulderPt = pivot.clone().addScaledVector(r, side).add(new THREE.Vector3(0, 0.15, 0));
     const desired = shoulderPt.clone().addScaledVector(f, -dist);
     // Не пускаем камеру сквозь стены.
