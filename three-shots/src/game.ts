@@ -65,6 +65,10 @@ export class Game {
   /** Множитель времени: 1 — норма; меньше — замедление. */
   timeScale = 1;
   running = false;
+  paused = false;
+  ended = false;
+  maxAlarm: 0 | 1 | 2 | 3 = 0;
+  onEnd: ((won: boolean, reason: string) => void) | null = null;
   private sun: THREE.DirectionalLight;
   private lastFrame = performance.now();
   private fpsAcc = 0;
@@ -187,6 +191,7 @@ export class Game {
 
   onHeroDead(h: Hero) {
     this.hud.toast(`${h.def.name} погиб(ла)`, 'bad', 4);
+    if (h.isPlayer) this.autoSwitchAt = this.time + 1;
     this.bots.onHeroDead(h);
   }
   onPrisonerDead() {
@@ -267,7 +272,7 @@ export class Game {
     this.lastFrame = now;
     this.fpsAcc += realDt; this.fpsFrames++;
     if (this.fpsAcc > 0.5) { this.fps = this.fpsFrames / this.fpsAcc; this.fpsAcc = 0; this.fpsFrames = 0; }
-    if (this.running) this.update(realDt);
+    if (this.running && !this.paused) this.update(realDt);
     this.render(realDt);
     this.input.endFrame();
   }
@@ -308,6 +313,39 @@ export class Game {
 
     for (const c of this.allCharacters()) c.syncModel(dt);
     this.effects.update(realDt);
+    this.checkMission();
+  }
+
+  /** Цель, победа, провал. */
+  private checkMission() {
+    if (this.ended) return;
+    this.maxAlarm = Math.max(this.maxAlarm, this.enemySys.alarmLevel()) as 0 | 1 | 2 | 3;
+    const pr = this.prisoner;
+    const ex = this.town.exit;
+    const inExit = (c: Character) => c.pos.x > ex.minX && c.pos.x < ex.maxX && c.pos.z > ex.minZ && c.pos.z < ex.maxZ;
+    if (pr.life === 'dead') return this.end(false, 'Пленник погиб.');
+    if (this.heroes.every((h) => h.life === 'dead')) return this.end(false, 'Погибли все три героя.');
+    if (this.heroes.every((h) => h.life !== 'ok')) return this.end(false, 'Все герои выведены из строя — поднять некому.');
+    const obj = pr.tied
+      ? '<b>Цель:</b> освободить пленника на складе (подойти, E).'
+      : '<b>Цель:</b> увести пленника через мост — к голубому кольцу на востоке.';
+    if (this.hud.objective.innerHTML !== obj) this.hud.objective.innerHTML = obj;
+    if (!pr.tied && inExit(pr) && this.heroes.some((h) => h.life === 'ok' && inExit(h))) {
+      this.end(true, 'Пленник спасён, отряд ушёл за мост.');
+    }
+  }
+
+  private end(won: boolean, reason: string) {
+    this.ended = true;
+    this.planning.exit();
+    this.abilities.cancelModes();
+    this.orders.radial.cancel();
+    if (won) sfx.win(); else sfx.lose();
+    setTimeout(() => {
+      this.running = false;
+      this.kbm.unlock();
+      this.onEnd?.(won, reason);
+    }, won ? 600 : 1800);
   }
 
   private updatePlayerActions() {

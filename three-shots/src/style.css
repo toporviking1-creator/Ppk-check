@@ -121,3 +121,6 @@ canvas#game.planning { filter: saturate(0.5) brightness(1.08); }
 table.sum { border-collapse: collapse; width: 100%; font-size: 16px; }
 table.sum td { padding: 6px 8px; border-bottom: 1px solid #3a2a1c; }
 table.sum td:last-child { text-align: right; font-weight: 700; }
+
+.screen kbd { display: inline-block; min-width: 22px; text-align: center; background: #fff6e6; color: #000; border-radius: 3px; padding: 0 4px; font-weight: 700; font-size: 12px; margin-right: 4px; font-family: inherit; }
+.screen h4 { margin: 8px 0 2px; color: var(--accent); font-size: 14px; }

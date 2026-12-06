@@ -336,9 +336,14 @@ export class Enemy extends Character {
     const t = this.target;
     if (!t || t.life !== 'ok' || t.carriedBy) {
       // Цель выбыла — ищем другую видимую.
-      const other = game.heroes.find((h) => h.life === 'ok' && this.canSeeHero(game, h));
+      const other = game.heroes.find((h) => h.life === 'ok' && !h.carriedBy && this.canSeeHero(game, h));
       if (other) { this.target = other; this.lastSeen = game.time; }
-      else if (game.time - this.lastSeen > 4) { this.leaveCombat(game); return; }
+      else {
+        // Раненых не добивают — ищут остальных.
+        this.target = null;
+        this.lastSeen = Math.min(this.lastSeen, game.time - 0.3);
+        if (game.time - this.lastSeen > 4) { this.leaveCombat(game); return; }
+      }
     }
     const visible = game.time - this.lastSeen < 0.25 && this.target;
     if (visible && this.target) {
