@@ -1,0 +1,123 @@
+/* Интерфейс высокого контраста: светлый текст на тёмных плашках. */
+:root {
+  --panel: rgba(16, 11, 8, 0.9);
+  --panel-solid: #120c08;
+  --text: #fff6e6;
+  --accent: #ffbe4d;
+  --ok: #7dff9a;
+  --bad: #ff6b5b;
+  --warn: #ffd84d;
+  --info: #8fd8ff;
+  --border: #6b4a2b;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: var(--text);
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+canvas#game { display: block; width: 100vw; height: 100vh; transition: filter 0.3s; }
+canvas#game.planning { filter: saturate(0.45) brightness(0.92) contrast(1.05); }
+
+#hud { position: fixed; inset: 0; pointer-events: none; user-select: none; }
+.panel { background: var(--panel); border: 2px solid var(--border); border-radius: 8px; color: var(--text); }
+
+/* Портреты героев */
+#portraits { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 8px; }
+.portrait { width: 196px; padding: 8px 10px; pointer-events: auto; cursor: default; }
+.portrait.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.portrait.selected { border-color: var(--info); box-shadow: 0 0 0 2px var(--info); }
+.portrait.down { border-color: var(--bad); }
+.portrait .top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.portrait .key { font-weight: 800; color: #000; background: var(--accent); border-radius: 4px; padding: 0 6px; font-size: 13px; }
+.portrait .name { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.portrait .role { font-size: 12px; color: var(--accent); }
+.bar { height: 9px; background: #000; border: 1px solid #8a6a4a; border-radius: 3px; margin-top: 4px; position: relative; }
+.bar > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
+.bar.hp > i { background: #e5463a; }
+.bar.trust > i { background: #59c3ff; }
+.portrait .row { display: flex; justify-content: space-between; font-size: 12px; margin-top: 3px; }
+.portrait .trig { font-size: 12px; margin-top: 4px; min-height: 16px; color: var(--warn); }
+.portrait .status { font-size: 12px; font-weight: 700; color: var(--bad); }
+
+/* Шум и тревога */
+#noise { position: absolute; right: 12px; bottom: 12px; width: 220px; padding: 8px 10px; font-size: 13px; }
+#noise .bar > i { background: var(--warn); }
+#alarm { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); padding: 6px 16px; font-size: 16px; font-weight: 800; letter-spacing: 0.5px; }
+#alarm.calm { color: var(--ok); }
+#alarm.suspicious { color: var(--warn); border-color: var(--warn); }
+#alarm.search { color: #ffa84d; border-color: #ffa84d; }
+#alarm.alarm { color: #fff; background: #a3160b; border-color: #ff6b5b; }
+#objective { position: absolute; top: 12px; left: 12px; padding: 8px 12px; font-size: 14px; max-width: 360px; }
+#objective b { color: var(--accent); }
+#info { position: absolute; top: 12px; right: 12px; padding: 6px 10px; font-size: 13px; text-align: right; }
+
+/* Подсказки */
+#hints { position: absolute; right: 12px; top: 60px; padding: 10px 12px; font-size: 13px; line-height: 1.55; width: 300px; }
+#hints kbd { display: inline-block; min-width: 22px; text-align: center; background: #fff6e6; color: #000; border-radius: 3px; padding: 0 4px; font-weight: 700; font-size: 12px; margin-right: 4px; font-family: inherit; }
+#hints h4 { margin: 4px 0 2px; color: var(--accent); font-size: 13px; }
+#hints.hidden { display: none; }
+
+#crosshair { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; }
+#crosshair::before, #crosshair::after { content: ''; position: absolute; background: #fff; box-shadow: 0 0 0 1px #000; }
+#crosshair::before { left: 10px; top: 0; width: 2px; height: 22px; }
+#crosshair::after { top: 10px; left: 0; height: 2px; width: 22px; }
+#crosshair.small { transform: scale(0.55); }
+#crosshair.hidden { display: none; }
+
+#prompt { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); padding: 6px 12px; font-size: 15px; font-weight: 600; }
+#prompt:empty { display: none; }
+
+#toasts { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.toast { padding: 6px 14px; font-size: 15px; font-weight: 600; }
+.toast.bad { border-color: var(--bad); color: #fff; background: #5a120b; }
+.toast.ok { border-color: var(--ok); }
+.toast.warn { border-color: var(--warn); }
+
+/* Значки над головами */
+#labels { position: absolute; inset: 0; }
+.label { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; font-weight: 700; font-size: 13px;
+  padding: 2px 7px; border-radius: 6px; background: var(--panel-solid); border: 2px solid var(--border); color: var(--text); }
+.label.fail { border-color: var(--bad); font-size: 20px; padding: 0 9px; }
+.label.ok { border-color: var(--ok); }
+.label.warn { border-color: var(--warn); }
+.label.state-s { border-color: var(--warn); color: var(--warn); font-size: 16px; }
+.label.state-a { border-color: var(--bad); background: #7a0f06; color: #fff; font-size: 16px; }
+.label.wait { border-color: var(--info); color: var(--info); }
+.label .meter { display: block; height: 4px; background: #000; margin-top: 2px; }
+.label .meter i { display: block; height: 100%; background: var(--warn); }
+
+/* Радиальное меню */
+#radial { position: absolute; left: 50%; top: 50%; width: 360px; height: 360px; margin: -180px 0 0 -180px; }
+#radial.hidden { display: none; }
+#radial .sector { position: absolute; width: 132px; margin-left: -66px; margin-top: -20px; padding: 7px 6px; text-align: center; font-weight: 700; font-size: 14px; }
+#radial .sector.hot { background: var(--accent); color: #000; border-color: #fff; }
+#radial .sector.off { color: #ffb3a8; border-style: dashed; }
+#radial .center { position: absolute; left: 50%; top: 50%; width: 176px; margin: -46px 0 0 -88px; padding: 6px; text-align: center; font-size: 13px; line-height: 1.4; }
+#radial .center b { color: var(--accent); }
+
+#planbar { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); padding: 8px 16px; font-size: 15px; text-align: center; }
+#planbar.hidden { display: none; }
+#planbar .time { font-size: 22px; font-weight: 800; color: var(--info); }
+
+/* Экраны */
+.screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(8, 5, 3, 0.86); pointer-events: auto; z-index: 10; }
+.screen.hidden { display: none; }
+.screen .card { max-width: 880px; width: calc(100% - 40px); padding: 22px 26px; background: var(--panel-solid); border: 2px solid var(--border); border-radius: 10px; max-height: 92vh; overflow: auto; }
+.screen h1 { margin: 0 0 6px; color: var(--accent); font-family: Georgia, serif; font-size: 40px; }
+.screen h2 { margin: 12px 0 6px; color: var(--accent); font-size: 18px; }
+.screen p { margin: 6px 0; line-height: 1.45; }
+.screen button { font: inherit; font-weight: 700; font-size: 17px; padding: 10px 22px; border-radius: 6px; border: 2px solid var(--accent); background: var(--accent); color: #000; cursor: pointer; margin-top: 10px; }
+.screen button:disabled { background: #333; color: #ddd; border-color: #777; cursor: not-allowed; }
+.screen button.secondary { background: transparent; color: var(--text); }
+.heroes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.hcard { padding: 10px; border: 2px solid var(--border); border-radius: 8px; cursor: pointer; background: #1c130d; }
+.hcard.picked { border-color: var(--ok); box-shadow: 0 0 0 2px var(--ok); }
+.hcard.locked { cursor: not-allowed; border-style: dashed; }
+.hcard .t { color: var(--accent); font-size: 13px; }
+.hcard .why { color: #ffb3a8; font-size: 12px; margin-top: 4px; }
+.tabs { display: flex; gap: 8px; margin: 8px 0; }
+.tabs button { margin-top: 0; padding: 6px 14px; font-size: 15px; }
+.tabs button.off { background: transparent; color: var(--text); }
+.err { color: #ffb3a8; min-height: 20px; }
+table.sum { border-collapse: collapse; width: 100%; font-size: 16px; }
+table.sum td { padding: 6px 8px; border-bottom: 1px solid #3a2a1c; }
+table.sum td:last-child { text-align: right; font-weight: 700; }
