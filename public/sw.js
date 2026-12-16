@@ -1,5 +1,9 @@
 // Простой service worker: network-first для навигации, cache-first для статики.
-const CACHE = 'ppk-check-v1';
+const PREFIX = 'ppk-check-';
+const CACHE = PREFIX + 'v1';
+// КТГ-тренажёр (/ctg/) — отдельное приложение со своим service worker и кэшем:
+// его запросы не перехватываем, иначе страница тренажёра попала бы в кэш как index.html.
+const CTG_SCOPE = new URL('./ctg/', self.registration.scope).href;
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest', './icon.svg'])));
@@ -7,13 +11,14 @@ self.addEventListener('install', (e) => {
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k)))));
   self.clients.claim();
 });
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  if (req.url.startsWith(CTG_SCOPE)) return;
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req)

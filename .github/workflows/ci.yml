@@ -23,6 +23,12 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run build:single
+      # КТГ-тренажёр: отдельное офлайн-приложение по адресу /ctg/
+      - run: node ctg/build.mjs --out dist/ctg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ctg-patterns-app
+          path: dist/ctg
       - uses: actions/upload-artifact@v4
         with:
           name: ppk-check-single-file
