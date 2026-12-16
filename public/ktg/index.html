@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0D1117">
+<meta name="description" content="Учебный тренажёр по КТГ: распознавание записи материнского пульса, двойного и половинного счёта. Синтетические ленты, не для диагностики.">
+<title>Материнский пульс на КТГ — тренажёр</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --chassis:#0D1117;
+  --panel:#161C24;
+  --panel-2:#1E2731;
+  --line:#2C3844;
+  --ink:#E7EDF3;
+  --ink-dim:#8A9AAA;
+  --paper:#FBF7F2;
+  --grid:#F2C6B6;
+  --grid-bold:#DC8F78;
+  --grid-label:#B5634F;
+  --trace:#141518;
+  --mhr:#0E7C86;
+  --truth:#1E8E4F;
+  --amber:#F2A900;
+  --crit:#C1272D;
+  --ok:#2E7D4F;
+  --r:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--chassis);color:var(--ink);
+  font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:15px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;padding-bottom:40px;
+}
+h1,h2,h3,.cond{font-family:"IBM Plex Sans Condensed",system-ui,sans-serif}
+.mono{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+.wrap{max-width:980px;margin:0 auto;padding:0 12px}
+
+header{padding:18px 0 10px}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mhr)}
+h1{font-size:23px;margin:6px 0 4px;font-weight:700;letter-spacing:-.01em}
+.sub{color:var(--ink-dim);font-size:13.5px;margin:0}
+.progress{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--ink-dim);margin-top:6px}
+.progress b{color:var(--ink);font-weight:500}
+
+.chiprow{display:flex;gap:8px;overflow-x:auto;padding:12px;margin:0 -12px;
+  scrollbar-width:thin;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+.chiprow::-webkit-scrollbar{height:5px}
+.chiprow::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+.chip{flex:0 0 auto;scroll-snap-align:start;background:var(--panel);border:1px solid var(--line);
+  color:var(--ink-dim);border-radius:999px;padding:7px 13px;font-size:13px;cursor:pointer;
+  font-family:"IBM Plex Sans Condensed",sans-serif;font-weight:600;white-space:nowrap;transition:.15s}
+.chip:hover{border-color:var(--mhr);color:var(--ink)}
+.chip[aria-selected="true"]{background:var(--mhr);border-color:var(--mhr);color:#fff}
+.chip .num{font-family:"IBM Plex Mono",monospace;font-size:11px;opacity:.65;margin-right:6px}
+.chip.done::after{content:"✓";margin-left:7px;color:var(--ok);font-weight:700}
+.chip.miss::after{content:"✗";margin-left:7px;color:var(--crit);font-weight:700}
+.chip[aria-selected="true"].done::after,.chip[aria-selected="true"].miss::after{color:#fff}
+
+.ctxcard{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--amber);
+  border-radius:var(--r);padding:12px 14px;margin:4px 0 12px}
+.ctxcard .tag{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--amber)}
+.ctxcard h2{font-size:17px;margin:5px 0 6px}
+.ctxcard p{margin:0;font-size:14px;color:#C6D2DE}
+
+.monitor{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.mbar{display:flex;align-items:center;gap:14px;padding:9px 12px;background:var(--panel-2);
+  border-bottom:1px solid var(--line);flex-wrap:wrap}
+.readout{display:flex;align-items:baseline;gap:6px}
+.readout .val{font-family:"IBM Plex Mono",monospace;font-size:28px;font-weight:600;line-height:1}
+.readout .val.sm{font-size:20px}
+.readout .unit{font-size:11px;color:var(--ink-dim)}
+.readout .lbl{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.1em;color:var(--ink-dim);text-transform:uppercase;margin-right:2px}
+.val.fhr{color:var(--ink)}
+.val.fhr2{color:#E8907B}
+.val.mhr{color:#3FB6C1}
+.qdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#555;align-self:center;margin-left:2px}
+.qdot.g{background:#3CB371}.qdot.y{background:var(--amber)}.qdot.r{background:var(--crit)}
+.coinc{font-family:"IBM Plex Mono",monospace;font-size:11px;color:#231A00;background:var(--amber);
+  padding:3px 7px;border-radius:5px;font-weight:600}
+.clock{margin-left:auto;font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--ink-dim);text-align:right;line-height:1.35}
+.clock b{color:var(--ink);font-weight:500;font-size:14px}
+.ctrls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:7px 12px;border-bottom:1px solid var(--line);background:var(--panel-2)}
+.seg{display:flex;gap:4px;align-items:center}
+.seg .sl{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.08em;color:var(--ink-dim);text-transform:uppercase;margin-right:3px}
+.seg button{background:transparent;border:1px solid var(--line);color:var(--ink-dim);
+  font-family:"IBM Plex Mono",monospace;font-size:11px;padding:4px 8px;border-radius:6px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--chassis);border-color:var(--ink)}
+.paperwrap{position:relative;background:var(--paper)}
+canvas{display:block;width:100%;background:var(--paper);touch-action:pan-y;cursor:crosshair}
+.tolive{position:absolute;right:10px;bottom:10px;background:var(--chassis);color:#fff;border:0;border-radius:999px;
+  padding:6px 12px;font-size:12.5px;cursor:pointer;font-family:"IBM Plex Sans Condensed",sans-serif;font-weight:600;
+  box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:7px 12px;font-size:12px;color:var(--ink-dim);border-top:1px solid var(--line)}
+.legend i{display:inline-block;width:18px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}
+.legend .k-fm{width:3px;height:10px;border:0;background:#141518;border-radius:1px;margin-left:7px;margin-right:9px}
+.busy{padding:8px 12px;background:var(--amber);color:#231A00;font-size:13px;font-weight:600;display:none;font-family:"IBM Plex Sans Condensed",sans-serif}
+.busy.on{display:block}
+
+.acthead{display:flex;align-items:center;gap:8px;margin:16px 0 0}
+.acthead h3{font-size:14px;margin:0;letter-spacing:.02em}
+.acthead .hint{font-size:12px;color:var(--ink-dim)}
+.actrow{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;margin:0 -12px;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+.actrow::-webkit-scrollbar{height:5px}
+.actrow::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+.act{flex:0 0 auto;scroll-snap-align:start;width:150px;text-align:left;background:var(--panel);
+  border:1px solid var(--line);border-radius:var(--r);padding:10px 11px;cursor:pointer;color:var(--ink);transition:.15s;font-family:inherit}
+.act:hover:not(:disabled){border-color:var(--mhr);transform:translateY(-1px)}
+.act:disabled{opacity:.4;cursor:default}
+.act .an{font-family:"IBM Plex Sans Condensed",sans-serif;font-weight:600;font-size:13.5px;line-height:1.25;display:block;margin-bottom:6px}
+.act .ac{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--amber)}
+
+.log{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.entry{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;border-left:3px solid var(--mhr)}
+.entry .et{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--ink-dim);letter-spacing:.06em;margin-bottom:3px}
+.entry .eb{font-size:14px;color:#D8E2EC}
+.entry.warn{border-left-color:var(--amber)}
+.entry.sys{border-left-color:var(--ink-dim)}
+
+.vpanel{margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.vpanel h3{font-size:15px;margin:0 0 3px}
+.vpanel .q{font-size:12.5px;color:var(--ink-dim);margin:0 0 10px}
+.opts{display:grid;gap:7px}
+.opt{text-align:left;background:var(--panel-2);border:1px solid var(--line);color:var(--ink);
+  border-radius:8px;padding:10px 12px;font-size:14px;cursor:pointer;font-family:inherit;transition:.15s}
+.opt:hover{border-color:var(--mhr)}
+.opt[aria-pressed="true"]{border-color:var(--mhr);background:#12313A}
+.submit{margin-top:12px;width:100%;background:var(--mhr);border:0;color:#fff;font-weight:600;
+  padding:12px;border-radius:8px;font-size:15px;cursor:pointer;font-family:"IBM Plex Sans Condensed",sans-serif}
+.submit:disabled{opacity:.35;cursor:default}
+
+.debrief{margin-top:16px;border-radius:var(--r);overflow:hidden;border:1px solid var(--line)}
+.dhead{padding:12px 14px;font-family:"IBM Plex Sans Condensed",sans-serif;font-weight:700;font-size:16px}
+.dhead.good{background:#123322;color:#8FE3B0}
+.dhead.bad{background:#38151A;color:#F7A9AE}
+.dbody{background:var(--panel);padding:14px}
+.dbody h4{font-family:"IBM Plex Sans Condensed",sans-serif;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mhr);margin:14px 0 5px}
+.dbody h4:first-child{margin-top:0}
+.dbody p{margin:0;font-size:14px;color:#CFDAE5}
+.dbody ul{margin:5px 0 0;padding-left:18px;font-size:14px;color:#CFDAE5}
+.dbody li{margin-bottom:4px}
+.reveal{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;color:#CFDAE5}
+.reveal label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.reveal input{accent-color:var(--mhr)}
+.scoreline{display:flex;gap:16px;flex-wrap:wrap;font-family:"IBM Plex Mono",monospace;font-size:12.5px;
+  color:var(--ink-dim);margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.scoreline b{color:var(--ink);font-weight:500}
+textarea{width:100%;background:var(--chassis);border:1px solid var(--line);color:var(--ink);
+  border-radius:8px;padding:10px;font-family:"IBM Plex Mono",monospace;font-size:12.5px;
+  line-height:1.55;min-height:120px;resize:vertical;margin-top:6px}
+.row2{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);padding:9px 14px;border-radius:8px;font-size:13.5px;cursor:pointer;font-family:inherit}
+.ghost:hover{border-color:var(--mhr)}
+.ghost.primary{background:var(--ink);color:var(--chassis);border-color:var(--ink);font-weight:600}
+
+details.memo{margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:0 14px}
+details.memo summary{cursor:pointer;padding:12px 0;font-family:"IBM Plex Sans Condensed",sans-serif;font-weight:600;font-size:15px}
+details.memo ol,details.memo ul{margin:0 0 12px;padding-left:20px;font-size:14px;color:#CFDAE5}
+details.memo li{margin-bottom:5px}
+details.memo h4{font-family:"IBM Plex Sans Condensed",sans-serif;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mhr);margin:4px 0 6px}
+
+footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:var(--ink-dim);font-size:12px}
+footer p{margin:0 0 5px}
+.hidden{display:none!important}
+:focus-visible{outline:2px solid var(--mhr);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(min-width:620px){.opts{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">Доплеровский мониторинг · без прямой ЭКГ плода</div>
+  <h1>Материнский пульс на КТГ</h1>
+  <p class="sub">Лента пишется в реальном масштабе бумаги. Каждое действие стоит минут записи. Решение принимается на ходу.</p>
+  <div class="progress" id="progress"></div>
+</header>
+
+<div class="chiprow" id="chips" role="tablist" aria-label="Сценарии"></div>
+
+<div class="ctxcard">
+  <div class="tag" id="scTag"></div>
+  <h2 id="scTitle"></h2>
+  <p id="scCtx"></p>
+</div>
+
+<div class="monitor">
+  <div class="mbar">
+    <div class="readout"><span class="lbl">ЧСС</span><span class="val fhr mono" id="rdFhr">---</span><span class="unit">уд/мин</span><span class="qdot" id="qd" title="Качество сигнала"></span></div>
+    <div class="readout hidden" id="fhr2Box"><span class="lbl">ЧСС II</span><span class="val fhr2 mono" id="rdFhr2">---</span></div>
+    <div class="readout hidden" id="mhrBox"><span class="lbl">Мать</span><span class="val mhr mono" id="rdMhr">---</span><span class="unit">уд/мин</span></div>
+    <div class="readout"><span class="lbl">Токо</span><span class="val sm mono" id="rdToco">--</span></div>
+    <span class="coinc hidden" id="coinc">? совпадение с пульсом матери</span>
+    <div class="clock mono"><b id="wall">--:--</b><br><span id="clock">наблюдение 00:00</span></div>
+  </div>
+  <div class="ctrls">
+    <div class="seg" id="spd"><span class="sl">Время</span>
+      <button data-s="0" title="Пауза (пробел)">II</button><button data-s="3">3×</button>
+      <button data-s="8" aria-pressed="true">8×</button><button data-s="20">20×</button>
+    </div>
+    <div class="seg" id="pspd"><span class="sl">Бумага</span>
+      <button data-p="1" aria-pressed="true">1 см/мин</button><button data-p="3">3 см/мин</button>
+    </div>
+  </div>
+  <div class="paperwrap">
+    <canvas id="cv" height="350" aria-label="Кардиотокограмма: сверху ЧСС, снизу тонус матки. Перетащите ленту, чтобы просмотреть раньше записанное."></canvas>
+    <button class="tolive hidden" id="tolive">▶ к текущей записи</button>
+  </div>
+  <div class="legend" id="legend"></div>
+  <div class="busy" id="busy"></div>
+</div>
+
+<div class="acthead">
+  <h3 class="cond">Действия</h3><span class="hint">лента продолжает писаться · ленту можно тянуть пальцем назад</span>
+</div>
+<div class="actrow" id="acts"></div>
+
+<div class="log" id="log"></div>
+
+<div class="vpanel" id="vpanel">
+  <h3 class="cond">Что вы видите на ленте?</h3>
+  <p class="q">Один ответ. Затем — что делаете дальше.</p>
+  <div class="opts" id="optsA"></div>
+  <h3 class="cond" style="margin-top:16px">Дальнейшая тактика</h3>
+  <div class="opts" id="optsB" style="margin-top:8px"></div>
+  <button class="submit" id="submit" disabled>Зафиксировать решение</button>
+</div>
+
+<div id="debriefSlot"></div>
+
+<details class="memo">
+  <summary>Памятка: когда подозревать запись материнского пульса</summary>
+  <h4>Признаки на ленте</h4>
+  <ul>
+    <li>Подъёмы ЧСС совпадают с пиками схваток или потуг (Double Mountain Peak) — особенно во втором периоде.</li>
+    <li>Базальный ритм резко «переехал» на другой уровень после потери сигнала, смены положения, эпидуральной.</li>
+    <li>Исчезли децелерации, которые были раньше, — «улучшение» без причины.</li>
+    <li>Значение ровно вдвое (или вдвое меньше) пульса матери; ступенчатые скачки между двумя уровнями.</li>
+    <li>Плавная, «округлая» вариабельность без мелкой зубчатости; дыхательные волны с периодом 4–5 с.</li>
+    <li>Мать отмечает шевеления, а акселераций на ленте нет; или мать не чувствует шевелений, а лента «хорошая».</li>
+    <li>Две кривые при двойне повторяют друг друга до мелочей.</li>
+  </ul>
+  <h4>Порядок проверки</h4>
+  <ol>
+    <li>Рука на пульсе матери — 15 секунд, одновременно с взглядом на ленту.</li>
+    <li>Сомнение остаётся — УЗИ у постели: частота сердцебиения плода и положение спинки.</li>
+    <li>Датчик — по данным УЗИ. Канал пульса матери (SpO₂ или ЭКГ) — полезен, но не последняя инстанция.</li>
+    <li>При брадикардии ниже материнского диапазона — сначала реанимационные меры, проверка параллельно.</li>
+  </ol>
+</details>
+
+<footer>
+  <p><b>Источники:</b> Chandraharan E. et al. International expert consensus statement on physiological interpretation of CTG: first revision. Eur J Obstet Gynecol Reprod Biol 2024;302:346–355 — признак «Double Mountain Peak».</p>
+  <p>Chandraharan E., Bolten M. True vs spurious intrapartum FHR accelerations: an urgent need for caution. Glob J Reprod Med 2020. FIGO consensus guidelines on intrapartum fetal monitoring, 2015 — двойной и половинный счёт, запись материнского пульса.</p>
+  <p style="margin-top:8px">Ленты синтетические, построены под учебную задачу: шкала 20 уд/мин на 1 см, 50–210 уд/мин, токограмма 0–100 мм рт. ст., отсчёты 4 Гц. Не для диагностики. Дозы и схемы сверяйте с действующими клиническими рекомендациями и протоколом стационара.</p>
+</footer>
+</div>
+
+<script>
+'use strict';
+/* =====================================================================
+   1. Генератор сигналов
+   ===================================================================== */
+const HIST=900;            // запись до начала наблюдения, с
+const LIVE=900;            // время на решение, с
+const END=HIST+LIVE;
+const DT=0.25;             // монитор выдаёт ЧСС 4 раза в секунду
+const N=Math.round(END/DT)+1;
+const L=HIST;
+
+function hash(n,s){let x=(n|0)^Math.imul(s|0,0x9E3779B1);x=Math.imul(x^(x>>>16),0x85EBCA6B);
+  x=Math.imul(x^(x>>>13),0xC2B2AE35);x^=x>>>16;return (x>>>0)/4294967296}
+function vn(x,s){const i=Math.floor(x),f=x-i,u=f*f*(3-2*f),a=hash(i,s),b=hash(i+1,s);return (a+(b-a)*u)*2-1}
+function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);
+  t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const smooth=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
+const idx=t=>clamp(Math.round(t/DT),0,N-1);
+
+/* Вариабельность плода: колебания 3–5 циклов/мин + мелкая «зубчатость» удар-к-удару.
+   bw — примерная амплитуда за минуту (уд/мин), как её оценивают по FIGO. */
+function fVar(t,bw,s){
+  const env=0.85+0.3*vn(t/80,s+4);
+  return ((0.62*vn(t/6.5,s)+0.38*vn(t/3.1,s+1)+0.22*vn(t/1.3,s+2))*env+0.15*vn(t/45,s+3))*bw*0.74
+       + (hash(Math.round(t*4),s+9)-.5)*bw*0.1;
+}
+/* Пульс матери: медленнее, «округлее», с дыхательной аритмией (период ~4 с). */
+function mVar(t,bw,s){
+  return (0.5*vn(t/18,s)+0.3*vn(t/55,s+1)+0.22*Math.sin(2*Math.PI*t/4.3+2*vn(t/30,s+2)))*bw*0.9;
+}
+/* Шум автокорреляции, когда доплер пишет сосуд матери. */
+const jit=(t,a,s)=>(hash(Math.round(t/DT),s)-.5)*a;
+/* Асимметричный колокол 0..1, пик в точке pk. */
+function bellA(x,pk){if(x<=0||x>=1)return 0;const k=x<pk?x/pk:(1-x)/(1-pk);return (1-Math.cos(Math.PI*k))/2}
+
+/* Схватки: нерегулярные интервалы, разная сила и длительность. */
+function makeContractions(tc,R){
+  const C=[];if(!tc)return C;
+  let t=-R()*tc.per*0.6;
+  while(t<END+tc.per){
+    const d=tc.dur*(0.86+R()*0.28), a=0.78+R()*0.32;
+    C.push({s:t,d,a,pk:0.4+R()*0.12});
+    t+=Math.max(d+18,tc.per*(0.84+R()*0.32));
+  }
+  return C;
+}
+/* Потуги поверх схватки: 2–3 коротких пика с плато. */
+function makePushes(C,tc,R){
+  const P=[];if(!tc||!tc.push)return P;
+  C.forEach(c=>{
+    if(c.s<(tc.pushFrom||0))return;
+    let ps=c.s+c.d*0.2+R()*4;
+    const n=R()<0.3?2:3;
+    for(let j=0;j<n;j++){
+      const d=7+R()*4;if(ps+d>c.s+c.d*0.9)break;
+      P.push({s:ps,d,a:0.8+R()*0.4});ps+=d+2+R()*3;
+    }
+  });
+  return P;
+}
+function pushShape(t,p){
+  const x=t-p.s;if(x<0||x>p.d)return 0;
+  return smooth(x/1.3)*smooth((p.d-x)/1.6)*p.a*(1+0.07*vn(t*2.2,5));
+}
+/* Акселерации в паузах между схватками (как у живого плода — на шевелениях). */
+function accelsInPauses(E,R,prob,amp=[15,25],tmax=END){
+  const A=[];
+  for(let i=0;i<E.C.length-1;i++){
+    const c=E.C[i],n=E.C[i+1],gs=c.s+c.d+6,ge=n.s-20;
+    if(ge-gs<24||R()>prob)continue;
+    const t0=gs+R()*(ge-gs-24);
+    if(t0>0&&t0<tmax)A.push({t0,dur:18+R()*20,amp:amp[0]+R()*(amp[1]-amp[0])});
+  }
+  return A;
+}
+function accelsRandom(R,from,to,gap=[150,330],amp=[15,25]){
+  const A=[];let t=from+R()*gap[0];
+  while(t<to){A.push({t0:t,dur:18+R()*24,amp:amp[0]+R()*(amp[1]-amp[0])});t+=gap[0]+R()*(gap[1]-gap[0]);}
+  return A;
+}
+function acc(t,A){let v=0;for(const a of A){const x=(t-a.t0)/a.dur;if(x>0&&x<1)v+=a.amp*bellA(x,0.38)}return v}
+/* Нормированная интенсивность схватки и потуги (по кэшу). */
+const cN=(E,t)=>E.cArr[idx(t)];
+const pN=(E,t)=>E.pArr[idx(t)];
+/* Вариабельные децелерации: резкое падение, плато, резкий возврат, «плечики». */
+function vdec(t,E,depth,s,skip=0){
+  let v=0;
+  for(const c of E.C){
+    if(t<c.s-30||t>c.s+c.d+60)continue;
+    const k=Math.round(c.s*4);
+    if(hash(k,s)<skip)continue;
+    const dep=depth*(0.6+0.6*hash(k,s+1)), on=c.s+c.d*(0.18+0.2*hash(k,s+2));
+    const fall=6+8*hash(k,s+3), hold=6+18*hash(k,s+4), rec=8+10*hash(k,s+5), sh=3+5*hash(k,s+6);
+    const x=t-on;
+    if(x>-14&&x<0)v+=sh*Math.sin(Math.PI*(x+14)/14);
+    else if(x>=0&&x<fall)v-=dep*smooth(x/fall);
+    else if(x>=fall&&x<fall+hold)v-=dep*(1-0.12*Math.sin(Math.PI*(x-fall)/hold));
+    else if(x>=fall+hold&&x<fall+hold+rec)v-=dep*(1-smooth((x-fall-hold)/rec));
+    else{const y=x-fall-hold-rec;if(y>=0&&y<14)v+=sh*Math.sin(Math.PI*y/14)}
+  }
+  return v;
+}
+/* Поздние децелерации: плавные, надир отстаёт от пика схватки. */
+const ldec=(t,E,depth,lag)=>-depth*Math.pow(cN(E,t-lag),1.2);
+
+/* Тонус матки: базальный тонус, дыхание, схватки, потуги, шевеления, движения матери. */
+function buildToco(E,sc,R){
+  const tc=sc.toco, tone=tc?tc.tone:(sc.tone||18), arr=new Float32Array(N);
+  const MM=[];let t=120+R()*200;
+  while(t<END){MM.push({s:t,d:3+R()*5,a:8+R()*18});t+=240+R()*300}
+  for(let i=0;i<N;i++){
+    const t=i*DT;
+    let v=tone+3*vn(t/150,7)+(tc?0.8:1.6)*Math.sin(2*Math.PI*t/4.2+vn(t/40,8))+0.4*vn(t*1.5,9);
+    if(tc)v+=tc.peak*E.cArr[i];
+    v+=26*E.pArr[i];
+    for(const f of E.FM){const x=t-f;if(x>0&&x<4)v+=3*Math.sin(Math.PI*x/4)}
+    for(const m of MM){const x=t-m.s;if(x>0&&x<m.d)v+=m.a*Math.sin(Math.PI*x/m.d)*(1+.15*vn(t*3,4))}
+    arr[i]=clamp(v,0,100);
+  }
+  return arr;
+}
+function makeEnv(sc){
+  const R=rng(sc.seed),E={C:[],P:[],A:[],FM:[]};
+  E.C=makeContractions(sc.toco,R);
+  E.P=makePushes(E.C,sc.toco,R);
+  E.cArr=new Float32Array(N);E.pArr=new Float32Array(N);
+  for(let i=0;i<N;i++){
+    const t=i*DT;let c=0,p=0;
+    for(const e of E.C){if(t>e.s&&t<e.s+e.d)c=Math.max(c,e.a*bellA((t-e.s)/e.d,e.pk))}
+    for(const e of E.P){p=Math.max(p,pushShape(t,e))}
+    E.cArr[i]=c;E.pArr[i]=p;
+  }
+  E.M=sc.build(E,R);
+  E.toco=buildToco(E,sc,R);
+  return E;
+}
+const rep=(st,t)=>st.repAt!=null&&t>=st.repAt;
+const usRep=(st,t)=>rep(st,t)&&st.usAt!=null&&st.usAt<=st.repAt;
+
+/* =====================================================================
+   2. Сценарии
+   ===================================================================== */
+const V={
+  FET:'Сигнал плода, всё верно',
+  MOM:'Записывается материнский пульс',
+  DBL:'Двойной счёт — материнский пульс ×2',
+  HALF:'Половинный счёт — ЧСС плода ÷2',
+  DEAD:'Сердцебиения плода нет',
+  TWIN:'Один плод пишется на два канала'
+};
+const A={
+  OBS:'Продолжать наблюдение',
+  REP:'Переставить/разделить датчики',
+  CONF:'Подтвердить сердцебиение плода УЗИ',
+  RES:'Внутриутробная реанимация',
+  VAC:'Вакуум-экстракция плода',
+  CS:'Экстренное кесарево сечение'
+};
+
+const SCEN=[
+{
+  id:'dmp', seed:101, clock:[4,6], tag:'Второй период · потуги', title:'Double Mountain Peak',
+  ctx:'Повторнородящая, второй период, потуги 12 минут (отметка на ленте). Акушерка довольна: «отличные акселерации на каждой потуге».',
+  toco:{per:140,dur:72,peak:56,tone:14,push:true,pushFrom:L-720},
+  marks:[{t:L-720,txt:'потуги'}],
+  build(E){
+    const mat=t=>101+mVar(t,5,11)+30*Math.pow(cN(E,t),1.4)+9*pN(E,t);
+    const fetal=t=>97+fVar(t,4,12)+vdec(t,E,24,13,.1);
+    return {mat,fetal,
+      rec:(t,st)=>usRep(st,t)?fetal(t):mat(t)+jit(t,1.4,14),
+      drop:t=>0.05+0.22*pN(E,t)};
+  },
+  truth:V.MOM, best:A.VAC, ok:[A.CS], ideal:120, useful:['palpate','mhr','us','reposition'],
+  tactic:'Подтвердить УЗИ и восстановить достоверный сигнал — но не останавливаться на этом: под лентой скрыта брадикардия плода около 96/мин при головке на тазовом дне. Полное открытие, головка в выходе, условия есть — вакуум-экстракция. Кесарево здесь дольше и опаснее.',
+  palpate:'Пульс на лучевой артерии учащается синхронно с каждой потугой — ровно там, где на ленте «акселерация».',
+  mhrNote:'Кривая материнского пульса легла точно поверх «плодовой». Монитор печатает «?» — совпадение каналов.',
+  repNote:'Перестановка датчика вслепую ничего не изменила: тот же рисунок, подъёмы на каждой потуге.',
+  repUsNote:'Датчик установлен по УЗИ над сердцем плода. На ленте — 96/мин с децелерациями на потугах: брадикардия, которую раньше закрывал пульс матери.',
+  usNote:'УЗИ: сердцебиение плода около 96/мин, головка на тазовом дне. Настоящая брадикардия, которую лента не показывала.',
+  waitNote:'Ещё потуга — та же картина: пик «акселерации» сидит на пике схватки, на каждой потуге — зубец.',
+  sign:'Пик подъёма ЧСС сидит ровно на пике схватки, а на каждую потугу приходится свой зубец — две горы, наложенные друг на друга. Вариабельность округлая, без мелкой зубчатости.',
+  why:['В поздних родах нормальная реакция здорового плода на схватку — децелерация, а не акселерация.','У матери всё наоборот: боль, натуживание и возврат крови из матки в схватке разгоняют пульс.','Амплитуда таких «акселераций» обычно больше, чем у настоящих плодовых, и форма повторяет токограмму.','Признак вошёл в ревизию консенсуса 2024 года отдельным пунктом.'],
+  rec:'Второй период родов. На КТГ повторяющиеся подъёмы ЧСС, совпадающие с пиками схваток и потуг (признак Double Mountain Peak). Заподозрена регистрация материнского пульса. Пульс матери пальпаторно — синхронен с подъёмами на ленте. Выполнено УЗИ: ЧСС плода 96/мин. Датчик переустановлен по УЗИ, сердцебиение плода получено. Тактика: ___.'
+},
+{
+  id:'double', seed:202, clock:[1,40], tag:'Первый период · доплер', title:'Двойной счёт',
+  ctx:'Первый период, открытие 6 см, эпидуральной нет. Лента ровная, дежурная смена спокойна. Пациентка нажимает кнопку отметки шевелений.',
+  toco:{per:175,dur:65,peak:58,tone:12},
+  build(E,R){
+    E.A=accelsInPauses(E,R,.7);
+    E.FM=E.A.map(a=>a.t0+a.dur*0.15+R()*3);
+    const SINGLE=[[L-410,L-406],[L+128,L+132.5],[L+412,L+415],[L+690,L+694]];
+    const mat=t=>72+mVar(t,1.7,21)+3*cN(E,t);
+    const fetal=t=>138+fVar(t,12,22)+acc(t,E.A);
+    return {mat,fetal,
+      rec:(t,st)=>{
+        if(usRep(st,t))return fetal(t);
+        for(const [a,b] of SINGLE)if(t>=a&&t<b)return mat(t)+jit(t,1,23);
+        return 2*mat(t)+jit(t,1.6,24);
+      },
+      drop:()=>0.04};
+  },
+  truth:V.DBL, best:A.CONF, ok:[A.REP], ideal:150, useful:['palpate','mhr','us','reposition'],
+  tactic:'Экстренности нет, но плод по факту не мониторируется. УЗИ, затем перестановка датчика по спинке плода. Если удвоение повторяется — сменить датчик или аппарат. Родоразрешение не ускоряем: показаний к нему нет.',
+  palpate:'Пульс матери 72/мин. На ленте 144/мин — ровно вдвое больше.',
+  mhrNote:'Канал матери показывает 72/мин. Совпадения монитор не видит — частоты разные. Но 72 × 2 = 144: каждый удар матери он считает дважды.',
+  repNote:'После перестановки вслепую цифра не изменилась: те же 144 и та же ровная линия.',
+  repUsNote:'Датчик поставлен по УЗИ над спинкой плода: на ленте 138/мин, нормальная вариабельность, акселерация на шевеление.',
+  usNote:'УЗИ: сердцебиение плода отчётливое, 138/мин, плод шевелится. Плод жив — но на ленте не он.',
+  waitNote:'Минута прошла. Линия не отреагировала на схватку ничем. Пациентка снова отметила шевеление — на ленте ничего.',
+  sign:'Ровно вдвое больше пульса матери, вариабельность снижена и «округлая», на схватки и отмеченные шевеления — никакой реакции. Короткие ступеньки вниз ровно на половину — монитор на секунды «сбивается» на истинную частоту матери.',
+  why:['Автокорреляция доплера при пульсе матери 70–100 может удваивать частоту и выдавать цифру ровно в «плодовом» диапазоне.','Проверка совпадения каналов в мониторе здесь молчит: 144 и 72 не совпадают — удвоение она не ловит.','Описаны случаи, когда удвоенный материнский пульс писали часами.','Подсказка не в цифре, а в поведении кривой: настоящий плод всегда как-то реагирует на схватки и шевеления.'],
+  rec:'Первый период родов. На КТГ базальный ритм 144/мин при сниженной вариабельности и отсутствии реакции на схватки и отмеченные шевеления; эпизоды кратковременного снижения ровно до 72/мин. Пульс матери 72/мин — соотношение 1:2, заподозрен двойной счёт материнского пульса. Выполнено УЗИ: сердцебиение плода 138/мин. Датчик переустановлен, получена достоверная запись ЧСС плода.'
+},
+{
+  id:'half', seed:303, clock:[23,15], tag:'Первый период · тахикардия', title:'Половинный счёт',
+  ctx:'Безводный промежуток 19 часов, температура 37,8. Базальный ритм высокий. Вдруг — «провалы» до 80.',
+  toco:{per:165,dur:60,peak:56,tone:13},
+  build(E){
+    const W=[[L+28,L+57],[L+288,L+316],[L+515,L+546],[L+760,L+779]];
+    const mat=t=>92+mVar(t,4,31)+5*cN(E,t);
+    const fetal=t=>167+fVar(t,7,32)+2*vn(t/200,33);
+    return {mat,fetal,
+      rec:(t,st)=>{
+        const f=fetal(t);
+        for(const [a,b] of W)if(t>=a&&t<b){
+          const p=rep(st,t)?0.3:0.85;
+          if(hash(Math.floor(t/1.5),34)<p)return f/2;
+        }
+        return f;
+      },
+      drop:()=>0.04};
+  },
+  truth:V.HALF, best:A.OBS, ok:[A.CONF], ideal:180, useful:['palpate','us','mhr'],
+  tactic:'Главное — не уехать на экстренное кесарево по ложной брадикардии. Подтвердить артефакт: во время «провала» частота на УЗИ не меняется. Затем заняться настоящей проблемой — стойкая тахикардия 168/мин при безводном промежутке 19 часов и лихорадке. Это подозрение на хориоамнионит, и лечится он одновременно с ведением родов.',
+  treatTitle:'Лечение хориоамнионита',
+  treat:[
+   'Критерии подозрения: температура 39,0 однократно или 38,0–38,9 при повторном измерении через 30 минут плюс хотя бы один признак — тахикардия плода свыше 160 в течение 10 минут, лейкоцитоз, гнойные выделения из цервикального канала, болезненность матки.',
+   'Антибиотики начинают сразу при подозрении, не дожидаясь родоразрешения и посевов: ампициллин 2 г внутривенно каждые 6 часов плюс гентамицин 5 мг/кг внутривенно один раз в сутки (или 2 мг/кг нагрузочная, далее 1,5 мг/кг каждые 8 часов).',
+   'При аллергии на пенициллины лёгкой степени — цефазолин 2 г каждые 8 часов плюс гентамицин; при анафилаксии в анамнезе — клиндамицин 900 мг каждые 8 часов или ванкомицин плюс гентамицин.',
+   'Если роды заканчиваются кесаревым — добавить клиндамицин 900 мг или метронидазол 500 мг внутривенно однократно после пережатия пуповины (анаэробное покрытие).',
+   'Жаропонижающее: парацетамол внутривенно или внутрь. Материнская лихорадка сама по себе поднимает ЧСС плода и ухудшает неврологический прогноз новорождённого.',
+   'Хориоамнионит не является показанием к кесареву сечению. Роды ведут через естественные пути, ускоряя их разумными средствами; кесарево — только по акушерским показаниям.',
+   'Предупредить неонатологов заранее: диагноз меняет тактику наблюдения и обследования новорождённого.',
+   'Схемы и дозы сверить с действующими клиническими рекомендациями и локальным протоколом стационара.'
+  ],
+  palpate:'Пульс матери 92/мин — ни 168, ни 84. Мать здесь ни при чём.',
+  mhrNote:'Канал матери ровно держит 92/мин, пока лента прыгает между 168 и 84. Источник провалов — не она.',
+  repNote:'После перестановки провалы стали реже, но рисунок ленты тот же: 168 с падениями ровно вдвое.',
+  usNote:'УЗИ: сердцебиение плода 168/мин, устойчивое; во время «провала» на ленте частота на УЗИ не менялась.',
+  waitNote:'Провал закончился так же резко, как начался — мгновенный возврат на 168 без переходной фазы.',
+  sign:'Ровно половина базального ритма, вертикальные стенки, «дребезг» между двумя уровнями и мгновенный возврат — физиология так не умеет.',
+  why:['При высокой ЧСС автокорреляция пропускает каждый второй пик и выдаёт половину частоты.','Настоящая децелерация имеет фазу снижения и восстановления, а не вертикальные стенки; и не прыгает туда-обратно за секунду.','Опасность здесь обратная: ложная «брадикардия» уводит на экстренное кесарево при живом плоде.','Реальная задача в этом сценарии — тахикардия 168 на фоне длительного безводного промежутка, а не мнимые провалы.'],
+  rec:'Первый период родов, безводный промежуток 19 часов, температура тела 37,8 °C. На КТГ базальный ритм 168/мин. Эпизоды снижения ЧСС ровно вдвое с резкими границами расценены как артефакт половинного счёта; на УЗИ во время эпизода ЧСС плода не менялась. Пульс матери 92/мин. Ведущая проблема — фетальная тахикардия, оценка по признакам воспаления, тактика: ___.'
+},
+{
+  id:'brady', seed:404, clock:[14,50], tag:'Первый период · остро', title:'Истинная брадикардия',
+  ctx:'Открытие 8 см, всё шло гладко. Сейчас лента резко ушла вниз и не возвращается.',
+  toco:{per:150,dur:60,peak:66,tone:12},
+  build(E,R){
+    const B=L+35;
+    E.A=accelsInPauses(E,R,.55,[15,22],B-40);
+    E.FM=E.A.map(a=>a.t0+a.dur*0.2+R()*3);
+    const mat=t=>104+mVar(t,4,41)+6*cN(E,t);
+    const fetal=t=>{
+      const pre=142+fVar(t,12,42)+acc(t,E.A)+vdec(t,E,16,43,.55);
+      if(t<B)return pre;
+      const x=t-B,k=smooth(x/26),amp=Math.max(2,11-x/25);
+      return (1-k)*pre+k*(66-4*smooth(x/240)+fVar(t,amp,44));
+    };
+    return {mat,fetal,rec:t=>fetal(t),drop:()=>0.03};
+  },
+  truth:V.FET, best:A.CS, ok:[A.RES], ideal:60, urgent:true, useful:['palpate'],
+  tactic:'Внутриутробная реанимация начинается немедленно и параллельно с осмотром: положение на бок, окситоцин снять, инфузия, исключить необратимые причины — выпадение пуповины, отслойку, разрыв матки. При открытии 8 см головка высоко, для вакуума условий нет — экстренное кесарево. Правило 3–6–9–12–15 применимо только после исключения необратимых причин.',
+  palpate:'Пульс матери 104/мин, на ленте 64 — это не она. Плод. Секунды идут.',
+  mhrNote:'Канал подключён: мать 104/мин, лента 64. Подтвердили очевидное и потеряли полторы минуты.',
+  repNote:'Датчик переставлен, сигнал тот же — 64/мин. Минута ушла впустую.',
+  usNote:'УЗИ: сердцебиение плода 62/мин, отслойки не видно. Две с половиной минуты потрачены на подтверждение того, что уже было на ленте.',
+  waitNote:'Ещё минута брадикардии. Вариабельность внутри неё тает.',
+  sign:'Уход вниз далеко от материнского диапазона, с плавным началом, а не ступенькой; до эпизода — нормальная вариабельность, акселерации на шевеления. Вариабельность внутри брадикардии тает. Это плод.',
+  why:['Здесь диагностика не нужна — нужна реакция. Пульс матери щупают рукой одновременно с началом мер, а не вместо них.','Подключение канала, перестановка датчика и УЗИ здесь стоят минут, которых нет.','Правило 3–6–9–12–15 работает только после исключения необратимых причин; на 6-й минуте — консервативные меры при обратимых.'],
+  rec:'Первый период родов, открытие 8 см. Внезапная стойкая брадикардия плода до 64/мин с падением вариабельности. Пульс матери 104/мин — регистрация материнского пульса исключена пальпаторно. Начаты внутриутробная реанимация и подготовка к экстренному родоразрешению. Время от начала брадикардии до принятия решения: ___ мин.'
+},
+{
+  id:'handover', seed:505, clock:[6,20], tag:'Второй период · опускание головки', title:'Перехват при опускании головки',
+  ctx:'Головка быстро опускается, датчик приходится сдвигать. Сигнал то пропадает, то возвращается.',
+  toco:{per:135,dur:65,peak:58,tone:15,push:true,pushFrom:0},
+  build(E){
+    const LOSS=[L+15,L+65];
+    const mat=t=>110+mVar(t,5,51)+18*Math.pow(cN(E,t),1.3)+9*pN(E,t);
+    const fetal=t=>146+fVar(t,10,52)+vdec(t,E,38,53,0);
+    return {mat,fetal,
+      rec:(t,st)=>{
+        if(t<LOSS[0])return fetal(t);
+        if(t<LOSS[1]){const b=Math.floor(t/2),h=hash(b,54);
+          return h<.45?NaN:h<.7?fetal(t):h<.85?mat(t):70+hash(b,55)*120}
+        return rep(st,t)?fetal(t):mat(t)+jit(t,1.4,56);
+      },
+      drop:t=>0.06+0.2*pN(E,t)+((t>=LOSS[0]&&t<LOSS[1])?0.3:0)};
+  },
+  truth:V.MOM, best:A.REP, ok:[A.CONF], ideal:150, useful:['palpate','mhr','reposition','us'],
+  tactic:'Переставить датчик ниже и латерально — обычно возвращает плода за секунды. Не вышло за минуту — УЗИ. Во втором периоде долго искать нельзя: если достоверного контроля нет, оцениваем условия и заканчиваем роды — при головке на тазовом дне вакуум, при высокой головке кесарево.',
+  palpate:'Пульс матери 112/мин и растёт на каждой потуге — как и «плодовая» кривая на ленте.',
+  mhrNote:'Кривая матери накрыла «плодовую» полностью, монитор печатает «?». После потери сигнала датчик захватил сосуд матери.',
+  repNote:'Датчик смещён ниже и латерально — сигнал плода вернулся: 144/мин с вариабельными децелерациями на потугах.',
+  usNote:'УЗИ: сердцебиение плода 142/мин, головка в узкой части. Плод жив, на ленте была мать.',
+  waitNote:'Кривая остаётся гладкой, подъёмы совпадают с потугами. Раньше здесь были децелерации.',
+  sign:'После потери сигнала базальный уровень «переехал» со 146 на ~112 и рисунок сменился: децелерации исчезли, подъёмы совпали с потугами, мелкая зубчатость пропала.',
+  why:['Опускание головки уводит сердце плода из зоны чувствительности датчика, и монитор захватывает подвздошные или маточные сосуды матери.','Любой перерыв в сигнале — момент, после которого запись надо перепроверить, а не считать продолжением прежней.','Исчезновение децелераций во втором периоде — не улучшение, а повод заподозрить подмену.'],
+  rec:'Второй период родов, быстрое опускание головки. После эпизода потери сигнала базальный ритм на ленте сместился со 146 до 112/мин, вариабельные децелерации исчезли, подъёмы совпали с потугами. Пульс матери 112/мин. Заподозрена регистрация материнского пульса, датчик переустановлен, получена достоверная запись ЧСС плода 144/мин с вариабельными децелерациями.'
+},
+{
+  id:'bmi', seed:606, clock:[11,5], tag:'Антенатально · высокий ИМТ', title:'Антенатальная запись при высоком ИМТ',
+  ctx:'38 недель, ИМТ 41. Плановая запись, схваток нет. Пациентка отмечает шевеления кнопкой. Кривая ровная, «монотонная», акушерка пишет «сниженная вариабельность».',
+  toco:null, tone:20,
+  build(E,R){
+    E.A=accelsRandom(R,30,END,[140,300]);
+    E.FM=E.A.map(a=>a.t0+a.dur*0.15+R()*4);
+    const mat=t=>100+mVar(t,4.5,61)+1.5*Math.sin(t/40);
+    const fetal=t=>142+fVar(t,12,62)+acc(t,E.A);
+    return {mat,fetal,
+      rec:(t,st)=>rep(st,t)?fetal(t):mat(t)+jit(t,1.4,63),
+      drop:(t,st)=>rep(st,t)?0.1:0.14};
+  },
+  truth:V.MOM, best:A.REP, ok:[A.CONF], ideal:150, useful:['palpate','mhr','us','reposition'],
+  tactic:'УЗИ для положения плода и спинки, затем прицельная установка датчика. Пока достоверная запись не получена, «сниженная вариабельность» в протокол не пишем — эта запись потом тянет за собой ненужную госпитализацию или ненужное родоразрешение.',
+  palpate:'Пульс матери 100/мин, совпадает с лентой удар в удар.',
+  mhrNote:'Кривая матери легла ровно на «плодовую». Монитор печатает «?» — это одна и та же кривая.',
+  repNote:'Датчик смещён выше и правее, найдено чёткое сердцебиение плода: 142/мин с нормальной вариабельностью и акселерациями на шевеления.',
+  usNote:'УЗИ: плод в тазовом предлежании, сердцебиение 140/мин, спинка справа сверху. Датчик стоял над подвздошными сосудами.',
+  waitNote:'Ещё минута монотонной кривой. Пациентка отметила шевеление — на ленте никакой акселерации.',
+  sign:'Базальный уровень около 100, отметки шевелений есть — акселераций нет ни одной; «слишком плавная» волнистость с дыхательным ритмом.',
+  why:['При выраженной подкожно-жировой клетчатке сигнал плода слабый, и датчик легко ловит материнские сосуды.','Базальный ритм у нижней границы нормы плюс ноль акселераций при отмеченных шевелениях — сначала думаем о подмене, потом о сниженной вариабельности.','Быстрая проверка стоит 15 секунд: рука на пульсе матери.'],
+  rec:'Антенатальная КТГ, 38 недель, ИМТ 41. Регистрируемая кривая 100/мин, монотонная, без акселераций при отмеченных пациенткой шевелениях. Пульс матери 100/мин — совпадение полное, заподозрена регистрация материнского пульса. Датчик переустановлен с учётом положения плода, получена запись ЧСС плода 142/мин, нормальная вариабельность, акселерации присутствуют. Запись расценена как нормальная.'
+},
+{
+  id:'epidural', seed:707, clock:[2,35], tag:'Первый период · эпидуральная', title:'После болюса и окситоцина',
+  ctx:'Окситоцин, схватки частые. Эпидуральная поставлена 11 минут назад (отметка «ЭА» на ленте). Давление 90/55, мать бледная. На ленте около 118 — «нижняя граница нормы».',
+  toco:{per:108,dur:72,peak:70,tone:17},
+  marks:[{t:240,txt:'ЭА болюс'}],
+  build(E,R){
+    E.A=accelsInPauses(E,R,.5,[15,22],230);
+    E.FM=E.A.map(a=>a.t0+a.dur*0.2+R()*3);
+    const mat=t=>84+34*smooth((t-250)/220)+mVar(t,5,71)+7*cN(E,t);
+    const fetal=t=>{
+      if(t<240)return 146+fVar(t,11,72)+acc(t,E.A);
+      const k=smooth((t-240)/300);
+      return 146+6*k+fVar(t,11-6*smooth((t-240)/420),72)+ldec(t,E,22,30)*smooth((t-240)/200);
+    };
+    return {mat,fetal,
+      rec:(t,st)=>{
+        if(t<470)return fetal(t);
+        if(t<505)return hash(Math.floor(t/2),74)<.6?NaN:fetal(t);
+        if(rep(st,t)&&t<st.repAt+45)return fetal(t);
+        return mat(t)+jit(t,1.4,75);
+      },
+      drop:()=>0.05};
+  },
+  truth:V.MOM, best:A.RES, ok:[A.CONF], ideal:130, useful:['palpate','mhr','us','reposition'],
+  tactic:'Тактика двойная и одновременная: остановить окситоцин, положение на бок, инфузия и коррекция гипотензии — и параллельно найти плода (пальпация, УЗИ, перестановка датчика). После стабилизации матери ЧСС плода оценивается заново, и уже по ней решается вопрос о способе родоразрешения.',
+  palpate:'Пульс матери 118/мин — тахикардия на фоне гипотензии. Ровно то, что на ленте.',
+  mhrNote:'Кривая матери совпала с лентой полностью, монитор печатает «?». Записывается компенсаторная материнская тахикардия.',
+  repNote:'Перестановка датчика дала кратковременный сигнал около 150/мин, затем снова 118.',
+  usNote:'УЗИ: сердцебиение плода 152/мин на фоне гипотензии матери и тахисистолии. На ленте была мать.',
+  waitNote:'Минута прошла. Кривая по-прежнему ровная, подъёмы совпадают со схватками. Схваток больше пяти за 10 минут.',
+  sign:'Через несколько минут после болюса — короткая потеря сигнала, после неё базальный уровень «съехал» со ~150 к ~118 и стал повторять схватки. Материнская тахикардия зашла прямо в «плодовый» диапазон.',
+  why:['Гипотензия после эпидуральной даёт компенсаторную тахикардию матери 110–125 — это нижняя треть плодового диапазона.','Одновременно тахисистолия на окситоцине может ухудшать состояние плода (в разборе видны скрытые поздние децелерации), а лента показывает благополучие матери.','Правило простое: изменил дозу или поставил эпидуральную — перепроверь, чей ритм пишется.'],
+  rec:'Первый период родов, через 11 минут после болюса эпидуральной анестезии, инфузия окситоцина, тахисистолия. АД 90/55 мм рт. ст. На КТГ после эпизода потери сигнала ритм 118/мин, ровный, с подъёмами на схватках. Пульс матери 118/мин — заподозрена регистрация материнского пульса. Выполнено УЗИ: ЧСС плода 152/мин. Окситоцин остановлен, начата коррекция гипотензии, датчик переустановлен.'
+},
+{
+  id:'demise', seed:808, clock:[7,10], tag:'Тяжёлый сценарий', title:'Час красивой ленты',
+  ctx:'Приняли смену. Лента за прошедший час подшита, базальный около 135, «всё в порядке». Мать говорит, что шевелений не чувствует со вчерашнего вечера.',
+  toco:{per:160,dur:65,peak:64,tone:12},
+  build(E){
+    const mat=t=>133+mVar(t,4,81)+20*Math.pow(cN(E,t),1.3);
+    return {mat,fetal:()=>NaN,rec:t=>mat(t)+jit(t,1.4,82),drop:()=>0.06};
+  },
+  truth:V.DEAD, best:A.CONF, ideal:120, useful:['palpate','mhr','us'],
+  tactic:'УЗИ немедленно, без промежуточных шагов. Подтверждение вторым специалистом, разговор с пациенткой, обезболивание. Способ родоразрешения — по акушерской ситуации, при отсутствии показаний со стороны матери через естественные пути; кесарево при антенатальной гибели не ускоряет ничего и добавляет риск. Обследование на причину и отдельный разбор того, что час писали материнский пульс.',
+  palpate:'Пульс матери около 135/мин — совпадает с лентой. Мать тахикардит.',
+  mhrNote:'Кривая матери легла на ленту полностью, удар в удар; монитор печатает «?». Час записывали её.',
+  usNote:'УЗИ: сердечная деятельность плода не определяется. Признаки антенатальной гибели.',
+  repNote:'Перестановка датчика: сигнал восстанавливается на тех же ~135. Аппарат уверенно ловит мать.',
+  waitNote:'Ещё минута ровной кривой с подъёмами точно на схватках. Отметок шевелений нет.',
+  sign:'Совпадение подъёмов со схватками, ни одной отметки шевелений плюс жалоба на их отсутствие — не «хорошая лента», а красный флаг.',
+  why:['Монитор всегда что-то показывает: при отсутствии сердцебиения плода он находит сосуд матери и пишет её.','Жалоба на отсутствие шевелений отменяет любую «успокаивающую» ленту — сначала УЗИ, потом всё остальное.','В разборах интранатальных потерь этот механизм — один из повторяющихся.'],
+  rec:'Жалобы на отсутствие шевелений плода в течение ___ часов. При приёме смены: на КТГ ритм около 135/мин с подъёмами, совпадающими со схватками. Пульс матери 135/мин, совпадение полное. Немедленно выполнено УЗИ: сердечная деятельность плода не определяется. Диагноз доведён до пациентки, приглашены ___. Дальнейшая тактика: ___.'
+},
+{
+  id:'trueaccel', seed:909, clock:[16,0], tag:'Первый период · норма', title:'Настоящие акселерации',
+  ctx:'Открытие 5 см, схватки по 3 за 10 минут. На ленте есть подъёмы. Ординатор уже тянется за пульсоксиметром.',
+  toco:{per:195,dur:60,peak:60,tone:11},
+  build(E,R){
+    E.A=accelsInPauses(E,R,.85,[16,25]);
+    E.FM=E.A.map(a=>a.t0+a.dur*0.15+R()*3);
+    const mat=t=>84+mVar(t,4,91)+4*cN(E,t);
+    const fetal=t=>141+fVar(t,12,92)+acc(t,E.A);
+    return {mat,fetal,rec:t=>fetal(t),drop:()=>0.03};
+  },
+  truth:V.FET, best:A.OBS, ideal:150, useful:['palpate','wait'],
+  tactic:'Не мешать. Продолжить наблюдение и зафиксировать обоснование: подъёмы приходятся на паузы и на шевеления, вариабельность нормальная, децелераций нет. Лишние действия здесь — не безобидная перестраховка, а потерянное внимание и время смены.',
+  palpate:'Пульс матери 84/мин, с лентой не совпадает ни по частоте, ни по ритму. Это плод.',
+  mhrNote:'Канал матери держит 84/мин независимо от ленты. Кривые не связаны, совпадений монитор не находит.',
+  repNote:'Датчик переставлен, сигнал прежний. Действие было лишним.',
+  usNote:'УЗИ: сердцебиение плода 140/мин, активные шевеления. Почти три минуты потрачены на подтверждение нормы.',
+  waitNote:'Ещё одна акселерация — снова в паузе между схватками, вместе с отметкой шевеления.',
+  sign:'Подъёмы приходятся на паузы, а не на пики схваток, и совпадают с отметками шевелений; амплитуда умеренная, вариабельность нормальная, мелкая зубчатость есть.',
+  why:['Настоящие акселерации связаны с шевелениями и со схватками не синхронизированы.','Амплитуда у плодовых акселераций скромнее, чем у материнских «подъёмов» на потуге.','Тренажёр не должен научить «всегда подключай канал»: здесь правильный ответ — не мешать.'],
+  rec:'Первый период родов, открытие 5 см. На КТГ базальный ритм 141/мин, нормальная вариабельность, акселерации в паузах между схватками, совпадают с шевелениями, децелераций нет. Пульс матери 84/мин. Запись расценена как нормальная, наблюдение продолжено.'
+},
+{
+  id:'nochannel', seed:1010, clock:[5,45], tag:'Второй период · канал молчит', title:'Канал не дал ответа',
+  ctx:'Второй период. Вы заподозрили подмену и хотите подключить пульсоксиметр матери — но рука в потуге, датчик пальца держится плохо.',
+  toco:{per:140,dur:65,peak:60,tone:14,push:true,pushFrom:0},
+  build(E){
+    const mat=t=>122+mVar(t,5,101)+20*Math.pow(cN(E,t),1.3)+8*pN(E,t);
+    const fetal=t=>148+fVar(t,9,102)+vdec(t,E,32,103,.1);
+    return {mat,fetal,
+      rec:(t,st)=>{
+        if(usRep(st,t))return fetal(t);
+        if(rep(st,t)){const h=hash(Math.floor(t/5),104);return h<.35?NaN:h<.7?mat(t)+jit(t,1.4,105):fetal(t)}
+        return mat(t)+jit(t,1.4,106);
+      },
+      drop:t=>0.07+0.25*pN(E,t)};
+  },
+  mhrDrop:40,
+  truth:V.MOM, best:A.CONF, ok:[A.REP], ideal:200, useful:['palpate','us','reposition'],
+  tactic:'Не ждать восстановления прибора. Пальпация и УЗИ закрывают вопрос быстрее. Если сомнение во втором периоде сохраняется — решение принимается по клинической ситуации: головка на тазовом дне и полное открытие — вакуум, иначе кесарево. Молчащий пульсоксиметр не является основанием для выжидания.',
+  palpate:'Пульс матери около 125/мин — совпадает с лентой. Рука оказалась надёжнее прибора.',
+  mhrNote:'Канал показал около 125/мин и через сорок секунд потерял сигнал: рука матери в потуге, датчик сполз. Ответа нет.',
+  repNote:'Перестановка датчика вслепую в потугах устойчивого сигнала не даёт — то ~125, то ~148, то потеря.',
+  repUsNote:'Датчик поставлен по УЗИ: устойчивый сигнал плода 148/мин с вариабельными децелерациями на потугах.',
+  usNote:'УЗИ: сердцебиение плода 148/мин, головка на тазовом дне. На ленте была мать.',
+  waitNote:'Лента идёт прежняя: гладкие подъёмы на каждой потуге.',
+  sign:'Прибор молчит — значит решает рука на пульсе и УЗИ, а не ожидание восстановления канала.',
+  why:['Пульсоксиметр в потугах теряет сигнал регулярно: движение, спазм сосудов, холодные руки.','Отсутствие ответа от канала — не «всё в порядке», а незакрытый вопрос.','Порядок при сомнении: пальпация → УЗИ. Канал матери полезен, но не обязателен и не последняя инстанция.'],
+  rec:'Второй период родов. При подозрении на регистрацию материнского пульса подключён пульсоксиметр матери, сигнал канала неустойчив. Пульс матери пальпаторно около 125/мин — совпадает с кривой на ленте. Выполнено УЗИ: ЧСС плода 148/мин. Датчик переустановлен, получена достоверная запись.'
+},
+{
+  id:'twins', seed:1111, clock:[20,30], tag:'Двойня · два датчика', title:'Один плод на двух каналах',
+  ctx:'Дихориальная двойня, первый период. Оба канала пишут красиво и почти одинаково. Смена радуется, что «оба хорошие».',
+  toco:{per:170,dur:60,peak:62,tone:12},
+  build(E,R){
+    E.A=accelsInPauses(E,R,.75);
+    E.B=accelsInPauses(E,R,.6,[15,22]);
+    const fA=t=>143+fVar(t,11,111)+acc(t,E.A);
+    const fB=t=>132+fVar(t,9,112)+acc(t,E.B);
+    return {mat:t=>88+mVar(t,4,113)+4*cN(E,t),fetal:fA,fetal2:fB,
+      rec:t=>fA(t),
+      ch2:(t,st)=>rep(st,t)?fB(t):fA(t-0.75)+1.5+jit(t,0.8,114),
+      drop:()=>0.04};
+  },
+  truth:V.TWIN, best:A.REP, ok:[A.CONF], ideal:170, useful:['palpate','us','reposition'],
+  tactic:'УЗИ, развести датчики по расположению плодов, включить функцию разделения каналов и убедиться, что рисунки разные. Если достоверно контролировать второго плода не удаётся — это повод для эскалации и пересмотра плана родов, а не для записи «оба хорошие».',
+  palpate:'Пульс матери 88/мин. К обеим кривым отношения не имеет — но и вопроса о двойне не снимает.',
+  mhrNote:'Мать 88/мин, обе кривые на 143. Мать исключена, а вот друг от друга каналы не отличаются.',
+  repNote:'Второй датчик смещён на противоположную сторону — получено сердцебиение второго плода 132/мин, рисунок другой.',
+  usNote:'УЗИ: первый плод слева снизу, ЧСС 143, второй справа сверху, ЧСС 132. Оба датчика стояли на первом.',
+  waitNote:'Каналы продолжают идти синхронно, акселерации совпадают до секунды.',
+  sign:'Две кривые, повторяющие друг друга до мелочей: каждая акселерация, каждый зубец. Два разных плода так не совпадают.',
+  why:['При двойне обязательна разница рисунка между каналами; идентичность — признак дублирования одного плода.','Современные мониторы для двойни имеют функцию проверки и разделения каналов — её надо включать и проверять.','Цена ошибки: второй плод не мониторируется вообще и выпадает из наблюдения на часы.'],
+  rec:'Первый период родов при дихориальной двойне. Кривые обоих каналов идентичны по рисунку, акселерации совпадают — заподозрено дублирование одного плода. Выполнено УЗИ, уточнено расположение плодов. Второй датчик переустановлен, получены раздельные записи: плод I — 143/мин, плод II — 132/мин. Мониторинг обоих плодов продолжен.'
+}
+];
+
+const ACTIONS=[
+  {id:'palpate',name:'Пальпировать пульс матери',cost:15,mark:'пульс м.'},
+  {id:'mhr',name:'Подключить канал пульса матери',cost:90,mark:'MHR'},
+  {id:'reposition',name:'Переставить датчик',cost:60,mark:'датчик'},
+  {id:'us',name:'УЗИ у постели',cost:150,mark:'УЗИ'},
+  {id:'wait',name:'Наблюдать ещё минуту',cost:60,mark:null}
+];
+
+/* =====================================================================
+   3. Состояние и «запись» ленты
+   ===================================================================== */
+let S=null,last=0;
+let paperSpeed=1;                       // см/мин
+const cv=document.getElementById('cv'),g=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const fmt=sec=>{sec=Math.max(0,sec);const m=Math.floor(sec/60),s=Math.floor(sec%60);return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')};
+const wall=t=>{const base=S.sc.clock[0]*3600+S.sc.clock[1]*60;const x=Math.floor(base+t)%86400;
+  return String(Math.floor(x/3600)).padStart(2,'0')+':'+String(Math.floor(x%3600/60)).padStart(2,'0')};
+
+const PKEY='ktg-mhr-trainer-v2';
+let progress={};
+try{progress=JSON.parse(localStorage.getItem(PKEY)||'{}')||{}}catch(e){progress={}}
+function saveProgress(){try{localStorage.setItem(PKEY,JSON.stringify(progress))}catch(e){}}
+
+function initScenario(i){
+  const sc=SCEN[i];
+  const E=makeEnv(sc);
+  S={i,sc,E,M:E.M,t:HIST,speed:8,running:true,
+     st:{repAt:null,usAt:null,mhrAt:null},
+     rec:new Float32Array(N).fill(NaN),ch2:sc.build&&E.M.ch2?new Float32Array(N).fill(NaN):null,
+     mhr:new Float32Array(N).fill(NaN),filled:-1,
+     marks:(sc.marks||[]).slice(),coinc:[],lastQ:-1e9,
+     used:[],vA:null,vB:null,done:false,ended:false,busyUntil:0,pending:null,
+     follow:true,viewEnd:HIST,hover:null,reveal:null};
+  fill(HIST);
+  $('scTag').textContent=sc.tag;$('scTitle').textContent=sc.title;$('scCtx').textContent=sc.ctx;
+  $('mhrBox').classList.add('hidden');
+  $('fhr2Box').classList.toggle('hidden',!S.ch2);
+  $('coinc').classList.add('hidden');
+  $('busy').classList.remove('on');
+  $('debriefSlot').innerHTML='';$('vpanel').classList.remove('hidden');$('log').innerHTML='';
+  $('tolive').classList.add('hidden');
+  buildChips();buildActions();buildVerdict();buildLegend();
+  document.querySelectorAll('#spd button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s==='8'));
+  resize();
+}
+
+/* «Монитор»: выпадения сигнала кластерами, как при потере контакта датчика. */
+function proc(v,t,q,s){
+  if(!isFinite(v))return NaN;
+  const b=Math.floor(t/1.25);
+  if(hash(b,s)<q)return NaN;
+  if(hash(b-1,s)<q&&hash(b,s+1)<0.45)return NaN;
+  return v;
+}
+function fill(upto){
+  const lim=Math.min(N-1,Math.floor(upto/DT+1e-6));
+  const st=S.st,M=S.M,sd=S.sc.seed;
+  for(let i=S.filled+1;i<=lim;i++){
+    const t=i*DT;
+    S.rec[i]=proc(M.rec(t,st),t,M.drop(t,st),sd+101);
+    if(S.ch2)S.ch2[i]=proc(M.ch2(t,st),t,M.drop(t,st)*0.9,sd+202);
+    const on=st.mhrAt!=null&&t>=st.mhrAt&&!(S.sc.mhrDrop&&t>st.mhrAt+S.sc.mhrDrop);
+    // пульсоксиметр обновляет значение раз в секунду — ступенчатая кривая
+    S.mhr[i]=on?Math.round(M.mat(Math.floor(t))):NaN;
+    // проверка совпадения каналов (как cross-channel verification) — блоками по 4 с
+    if(on&&i%16===15){
+      let n=0,c=0;
+      for(let j=i-15;j<=i;j++){const a=S.rec[j],b=S.mhr[j];if(isFinite(a)&&isFinite(b)){n++;if(Math.abs(a-b)<6)c++}}
+      if(n>=10&&c/n>0.85&&t-S.lastQ>=60){S.coinc.push(t);S.lastQ=t}
+    }
+  }
+  if(lim>S.filled)S.filled=lim;
+}
+
+/* =====================================================================
+   4. Бумага и отрисовка
+   ===================================================================== */
+let G={W:900,pc:26,H:354,dpr:1};
+function resize(){
+  const W=cv.parentElement.clientWidth,pc=W<540?20:26,H=Math.round(13.6*pc),dpr=Math.min(2,window.devicePixelRatio||1);
+  G={W,pc,H,dpr};
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.height=H+'px';
+  g.setTransform(dpr,0,0,dpr,0,0);draw();
+}
+window.addEventListener('resize',resize);
+const spp=()=>60/(paperSpeed*G.pc);                 // секунд на пиксель
+const rightEdge=()=>S.follow?S.t+28*spp():S.viewEnd;
+// вертикаль в сантиметрах бумаги
+const yF=v=>(0.7+(210-v)/20)*G.pc;                  // ЧСС: 20 уд/мин на см, 50–210
+const yT=v=>(13.2-v/25)*G.pc;                       // токо: 25 мм рт. ст. на см
+const FM_Y0=8.75,FM_Y1=9.15;
+
+function draw(){
+  if(!S)return;
+  const {W,H,pc}=G,te=rightEdge(),sp=spp(),t0=te-W*sp;
+  const X=t=>(t-t0)/sp;
+  g.fillStyle='#FBF7F2';g.fillRect(0,0,W,H);
+
+  // полоса нормы 110–160
+  g.fillStyle='rgba(30,142,79,.06)';g.fillRect(0,yF(160),W,yF(110)-yF(160));
+
+  // сетка бумаги (сантиметровая, не зависит от скорости)
+  const cmPerSec=paperSpeed/60;
+  const c0=Math.floor(t0*cmPerSec*2)/2,c1=te*cmPerSec;
+  g.lineWidth=1;
+  for(let c=c0;c<=c1+.5;c+=.5){
+    const x=Math.round(X(c/cmPerSec))+.5,major=Math.abs(c-Math.round(c))<1e-6;
+    g.strokeStyle=major?'#EDB7A4':'#F6DCD1';
+    g.beginPath();g.moveTo(x,yF(210));g.lineTo(x,yF(50));g.moveTo(x,yT(100));g.lineTo(x,yT(0));g.stroke();
+  }
+  for(let v=50;v<=210;v+=10){
+    const y=Math.round(yF(v))+.5,major=v%20===0||v===50||v===210;
+    g.strokeStyle=major?'#E6A792':'#F4D3C7';g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();
+  }
+  for(let v=0;v<=100;v+=10){
+    const y=Math.round(yT(v))+.5,major=v%50===0;
+    g.strokeStyle=major?'#E6A792':'#F4D3C7';g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();
+  }
+  // минутные/десятиминутные отметки времени
+  const tStep=paperSpeed===1?600:120;
+  g.font='10px "IBM Plex Mono", monospace';g.textBaseline='alphabetic';
+  for(let t=Math.ceil(Math.max(0,t0)/tStep)*tStep;t<=te;t+=tStep){
+    const x=Math.round(X(t))+.5;
+    g.strokeStyle='#D98A72';g.beginPath();g.moveTo(x,yF(210));g.lineTo(x,yF(50));g.moveTo(x,yT(100));g.lineTo(x,yT(0));g.stroke();
+    g.fillStyle='#8A4A3B';g.fillText(wall(t),x+3,0.5*pc);
+  }
+  // подписи шкалы, повторяются по бумаге каждые 8 см
+  g.fillStyle='#B5634F';g.font='9.5px "IBM Plex Mono", monospace';
+  for(let c=Math.floor(t0*cmPerSec/8)*8+2;c<=c1;c+=8){
+    const x=X(c/cmPerSec)+2;
+    for(let v=60;v<=200;v+=20)g.fillText(String(v),x,yF(v)-2);
+    for(let v=20;v<=100;v+=20)g.fillText(String(v),x,yT(v)-2);
+  }
+  g.fillStyle='#B5634F';g.font='9px "IBM Plex Mono", monospace';
+  g.fillText('уд/мин',3,yF(210)+10);g.fillText('мм рт.ст.',3,yT(100)+10);
+
+  // начало записи
+  if(t0<0){
+    const x=X(0);g.fillStyle='rgba(120,90,80,.07)';g.fillRect(0,0,Math.max(0,x),H);
+    g.fillStyle='#5A4038';g.font='600 10px "IBM Plex Mono", monospace';
+    g.fillText('US1'+(S.ch2?' US2':'')+' TOCO  '+paperSpeed+' см/мин',x+4,yF(207));
+  }
+
+  // разбор: пики схваток
+  const R=S.reveal;
+  if(R&&R.peaks){
+    g.strokeStyle='rgba(60,70,80,.35)';g.setLineDash([3,4]);
+    for(const c of S.E.C){const tp=c.s+c.d*c.pk;if(tp<t0||tp>Math.min(te,S.t))continue;
+      const x=Math.round(X(tp))+.5;g.beginPath();g.moveTo(x,yF(210));g.lineTo(x,yT(0));g.stroke();}
+    g.setLineDash([]);
+  }
+
+  const i0=Math.max(0,Math.floor(t0/DT)),i1=Math.min(S.filled,Math.ceil(te/DT));
+  // токограмма
+  drawArr(S.E.toco,i0,i1,X,yT,'#1B1C1F',1.1,0,100);
+  // отметки шевелений
+  g.fillStyle='#1B1C1F';
+  for(const f of S.E.FM){if(f>S.t||f<t0||f>te)continue;const x=X(f);g.fillRect(Math.round(x)-1,FM_Y0*pc,2.2,(FM_Y1-FM_Y0)*pc)}
+
+  // истинная картина (после решения)
+  if(R){
+    const tEnd=S.t;
+    if(R.mat)drawFn(S.M.mat,t0,Math.min(te,tEnd),X,'rgba(14,124,134,.85)',1.6,[6,4]);
+    if(R.fetal){drawFn(S.M.fetal,t0,Math.min(te,tEnd),X,'rgba(30,142,79,.9)',1.6,[2,3]);
+      if(S.M.fetal2)drawFn(S.M.fetal2,t0,Math.min(te,tEnd),X,'rgba(170,80,30,.85)',1.6,[2,3]);}
+  }
+  // каналы ЧСС
+  if(S.ch2)drawArr(S.ch2,i0,i1,X,yF,'#8C2F1E',2.0,50,210);
+  drawArr(S.rec,i0,i1,X,yF,'#141518',1.25,50,210);
+  if(S.st.mhrAt!=null)drawArr(S.mhr,i0,i1,X,yF,'#0E7C86',1.5,50,210);
+
+  // печатные отметки: события, действия, «?»
+  g.font='600 10px "IBM Plex Sans Condensed", sans-serif';
+  let lastEnd=-1e9,row=0;
+  for(const m of S.marks.slice().sort((a,b)=>a.t-b.t)){
+    if(m.t>S.t||m.t<t0-60||m.t>te)continue;const x=X(m.t);
+    g.fillStyle='#2A2C30';g.beginPath();g.moveTo(x-4,0.18*pc);g.lineTo(x+4,0.18*pc);g.lineTo(x,0.52*pc);g.fill();
+    row=(x+6<lastEnd+4)?row+1:0;
+    const ty=row===0?0.5*pc:yF(210)+10+(row-1)*12;
+    g.fillText(m.txt,x+6,ty);lastEnd=Math.max(row===0?-1e9:lastEnd,x+6+g.measureText(m.txt).width);
+    g.strokeStyle='rgba(40,40,45,.25)';g.beginPath();g.moveTo(Math.round(x)+.5,0.55*pc);g.lineTo(Math.round(x)+.5,yT(0));g.stroke();
+  }
+  g.font='700 13px "IBM Plex Mono", monospace';g.fillStyle='#141518';
+  for(const q of S.coinc){if(q<t0||q>te)continue;g.fillText('?',X(q)-3,yF(188))}
+
+  // перо самописца
+  const xh=X(S.t);
+  if(xh>=0&&xh<=W){g.strokeStyle='rgba(193,39,45,.45)';g.lineWidth=1;g.beginPath();g.moveTo(Math.round(xh)+.5,yF(210));g.lineTo(Math.round(xh)+.5,yT(0));g.stroke()}
+
+  // курсор-линейка
+  if(S.hover!=null){
+    const x=S.hover,t=t0+x*sp;
+    if(t>=0&&t<=S.t){
+      const k=idx(t);
+      g.strokeStyle='rgba(20,21,24,.55)';g.setLineDash([2,3]);g.beginPath();g.moveTo(Math.round(x)+.5,yF(210));g.lineTo(Math.round(x)+.5,yT(0));g.stroke();g.setLineDash([]);
+      const lines=[wall(t)+':'+String(Math.floor((S.sc.clock[1]*60+t)%60)).padStart(2,'0'),
+        'ЧСС '+(isFinite(S.rec[k])?Math.round(S.rec[k]):'—')];
+      if(S.ch2)lines.push('ЧСС II '+(isFinite(S.ch2[k])?Math.round(S.ch2[k]):'—'));
+      if(isFinite(S.mhr[k]))lines.push('мать '+S.mhr[k]);
+      lines.push('токо '+Math.round(S.E.toco[k]));
+      g.font='11px "IBM Plex Mono", monospace';
+      const bw=Math.max(...lines.map(l=>g.measureText(l).width))+12,bh=lines.length*14+8;
+      let bx=x+10;if(bx+bw>W-4)bx=x-10-bw;
+      g.fillStyle='rgba(13,17,23,.88)';g.fillRect(bx,yF(205),bw,bh);
+      g.fillStyle='#E7EDF3';lines.forEach((l,j)=>g.fillText(l,bx+6,yF(205)+16+j*14));
+    }
+  }
+  updateReadouts();
+}
+function drawArr(arr,i0,i1,X,Y,color,lw,lo,hi){
+  g.strokeStyle=color;g.fillStyle=color;g.lineWidth=lw;g.lineJoin='round';g.lineCap='round';
+  g.beginPath();let pen=false;
+  for(let i=i0;i<=i1;i++){
+    const v=arr[i];
+    if(!isFinite(v)){pen=false;continue}
+    const x=X(i*DT),y=Y(clamp(v,lo,hi));
+    if(!pen){
+      const nx=arr[i+1];
+      if(!isFinite(nx)&&i<i1){g.moveTo(x,y);g.arc(x,y,lw*0.55,0,Math.PI*2);g.moveTo(x,y);continue}
+      g.moveTo(x,y);pen=true;
+    }else g.lineTo(x,y);
+  }
+  g.stroke();
+}
+function drawFn(fn,ta,tb,X,color,lw,dash){
+  ta=Math.max(0,ta);if(tb<=ta)return;
+  g.strokeStyle=color;g.lineWidth=lw;g.setLineDash(dash);g.beginPath();
+  let pen=false;const step=Math.max(DT,spp()*1.5);
+  for(let t=ta;t<=tb;t+=step){const v=fn(t);if(!isFinite(v)){pen=false;continue}
+    const x=X(t),y=yF(clamp(v,50,210));if(!pen){g.moveTo(x,y);pen=true}else g.lineTo(x,y)}
+  g.stroke();g.setLineDash([]);
+}
+function updateReadouts(){
+  const k=idx(S.t);
+  let f=NaN;for(let j=k;j>=Math.max(0,k-4);j--)if(isFinite(S.rec[j])){f=S.rec[j];break}
+  $('rdFhr').textContent=isFinite(f)?Math.round(f):'---';
+  let ok=0;for(let j=Math.max(0,k-39);j<=k;j++)if(isFinite(S.rec[j]))ok++;
+  const q=ok/40;$('qd').className='qdot '+(q>.8?'g':q>.5?'y':'r');
+  if(S.ch2){let f2=NaN;for(let j=k;j>=Math.max(0,k-4);j--)if(isFinite(S.ch2[j])){f2=S.ch2[j];break}
+    $('rdFhr2').textContent=isFinite(f2)?Math.round(f2):'---';}
+  if(S.st.mhrAt!=null){$('mhrBox').classList.remove('hidden');const m=S.mhr[k];$('rdMhr').textContent=isFinite(m)?m:'---'}
+  $('rdToco').textContent=Math.round(S.E.toco[k]);
+  const lastQ=S.coinc.length?S.coinc[S.coinc.length-1]:-1e9;
+  $('coinc').classList.toggle('hidden',!(S.t-lastQ<75));
+  $('wall').textContent=wall(S.t);
+  $('clock').textContent='наблюдение '+fmt(S.t-HIST);
+}
+
+/* =====================================================================
+   5. Время
+   ===================================================================== */
+function loop(ts){
+  if(!last)last=ts;
+  const dt=Math.min(0.1,(ts-last)/1000);last=ts;
+  if(S&&S.running&&!S.done&&!S.ended){
+    if(S.busyUntil>0){
+      S.t+=dt*40;
+      if(S.t>=S.busyUntil){S.t=S.busyUntil;S.busyUntil=0;$('busy').classList.remove('on');
+        fill(S.t);if(S.pending){const p=S.pending;S.pending=null;p()}}
+    }else S.t+=dt*S.speed;
+    if(S.t>=END){S.t=END;S.ended=true;S.busyUntil=0;$('busy').classList.remove('on');
+      if(S.pending){const p=S.pending;S.pending=null;p()}
+      addLog('Лента дописана','Время на наблюдение вышло. Зафиксируйте решение по тому, что видите.',false,'sys');buildActions()}
+    fill(S.t);draw();
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* =====================================================================
+   6. Интерфейс
+   ===================================================================== */
+function buildChips(){
+  const c=$('chips');c.innerHTML='';
+  SCEN.forEach((s,i)=>{
+    const b=document.createElement('button'),p=progress[s.id];
+    b.className='chip'+(p?(p.good?' done':' miss'):'');
+    b.setAttribute('role','tab');b.setAttribute('aria-selected',i===S.i);
+    b.innerHTML='<span class="num">'+String(i+1).padStart(2,'0')+'</span>'+s.title;
+    b.onclick=()=>{initScenario(i);window.scrollTo({top:0,behavior:'smooth'})};
+    c.appendChild(b);
+  });
+  const done=SCEN.filter(s=>progress[s.id]).length,good=SCEN.filter(s=>progress[s.id]&&progress[s.id].good).length;
+  $('progress').innerHTML='Пройдено <b>'+done+'</b> из '+SCEN.length+' · верно <b>'+good+'</b>';
+}
+function buildLegend(){
+  let h='<span><i style="border-color:#141518"></i>ЧСС, доплер (US1)</span>';
+  if(S.ch2)h+='<span><i style="border-color:#8C2F1E;border-top-width:3px"></i>канал II (US2)</span>';
+  h+='<span><i style="border-color:#0E7C86"></i>пульс матери (SpO₂)</span>';
+  h+='<span><i class="k-fm"></i>отметка шевеления</span><span><b style="color:var(--ink)">?</b>&nbsp; совпадение каналов</span>';
+  if(S.reveal)h+='<span><i style="border-color:#1E8E4F;border-top-style:dotted"></i>истинная ЧСС плода</span><span><i style="border-color:#0E7C86;border-top-style:dashed"></i>истинный пульс матери</span>';
+  $('legend').innerHTML=h;
+}
+function buildActions(){
+  const c=$('acts');c.innerHTML='';
+  ACTIONS.forEach(a=>{
+    const b=document.createElement('button');b.className='act';
+    b.innerHTML='<span class="an">'+a.name+'</span><span class="ac">+'+fmt(a.cost)+' ленты</span>';
+    b.disabled=S.done||S.ended||!!S.busyUntil||(S.used.includes(a.id)&&a.id!=='wait');
+    b.onclick=()=>doAction(a);
+    c.appendChild(b);
+  });
+}
+function doAction(a){
+  if(S.done||S.ended||S.busyUntil)return;
+  S.used.push(a.id);
+  const tStart=S.t;
+  if(a.mark)S.marks.push({t:tStart,txt:a.mark});
+  if(!S.running){S.running=true;document.querySelectorAll('#spd button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.s==String(S.speed)))}
+  S.follow=true;$('tolive').classList.add('hidden');
+  S.busyUntil=Math.min(END,S.t+a.cost);
+  $('busy').textContent=a.name+' — идёт, лента продолжает писаться…';$('busy').classList.add('on');
+  S.pending=()=>{
+    let txt='';const sc=S.sc;
+    if(a.id==='palpate')txt=sc.palpate;
+    else if(a.id==='mhr'){S.st.mhrAt=S.t;txt=sc.mhrNote}
+    else if(a.id==='reposition'){S.st.repAt=S.t;txt=(S.st.usAt!=null&&sc.repUsNote)?sc.repUsNote:sc.repNote}
+    else if(a.id==='us'){S.st.usAt=S.t;txt=sc.usNote}
+    else txt=sc.waitNote;
+    addLog(a.name,txt,a.id==='us'||a.id==='palpate',null,tStart);
+    buildActions();
+  };
+  buildActions();
+}
+function addLog(title,body,warn,cls,t){
+  const d=document.createElement('div');d.className='entry'+(warn?' warn':'')+(cls?' '+cls:'');
+  const tt=t==null?S.t:t;
+  d.innerHTML='<div class="et">'+wall(tt)+' · '+fmt(tt-HIST)+' · '+title+'</div><div class="eb"></div>';
+  d.querySelector('.eb').textContent=body;
+  $('log').appendChild(d);
+}
+function buildVerdict(){
+  const A1=$('optsA'),A2=$('optsB');A1.innerHTML='';A2.innerHTML='';
+  const mk=(host,v,key)=>{const b=document.createElement('button');b.className='opt';b.textContent=v;b.setAttribute('aria-pressed','false');
+    b.onclick=()=>{S[key]=v;[...host.children].forEach(x=>x.setAttribute('aria-pressed',x.textContent===v));check()};host.appendChild(b)};
+  Object.values(V).forEach(v=>mk(A1,v,'vA'));
+  Object.values(A).forEach(v=>mk(A2,v,'vB'));
+  $('submit').disabled=true;$('submit').onclick=finish;
+}
+function check(){$('submit').disabled=!(S.vA&&S.vB)}
+
+function finish(){
+  if(S.busyUntil){S.t=S.busyUntil;S.busyUntil=0;fill(S.t);if(S.pending){const p=S.pending;S.pending=null;p()}$('busy').classList.remove('on')}
+  S.done=true;S.running=false;
+  const sc=S.sc,decided=S.t-HIST;
+  const okA=S.vA===sc.truth,okB=S.vB===sc.best,partB=!okB&&(sc.ok||[]).includes(S.vB);
+  const inTime=decided<=sc.ideal*1.5;
+  const waits=S.used.filter(u=>u==='wait').length;
+  const extra=S.used.filter(u=>u!=='wait'&&!sc.useful.includes(u)).length+(sc.useful.includes('wait')?0:Math.max(0,waits-1));
+  const good=okA&&(okB||partB);
+  progress[sc.id]={good,okA,okB,partB,time:Math.round(decided),at:Date.now()};saveProgress();
+  S.reveal={fetal:true,mat:true,peaks:!!sc.toco};
+  paperSpeed=1;document.querySelectorAll('#pspd button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.p==='1'));
+  S.follow=true;$('tolive').classList.add('hidden');buildLegend();
+  const d=document.createElement('div');d.className='debrief';
+  d.innerHTML=
+   '<div class="dhead '+(good?'good':'bad')+'">'+(good?'Верно':'Разбор')+' — '+sc.truth+'</div>'+
+   '<div class="dbody">'+
+   '<h4>Лента после разбора</h4><p style="margin-bottom:6px">На ленту наложена истинная картина. Перетащите ленту, чтобы сравнить со всей записью.</p>'+
+   '<div class="reveal">'+
+     '<label><input type="checkbox" data-r="fetal" checked> истинная ЧСС плода</label>'+
+     '<label><input type="checkbox" data-r="mat" checked> истинный пульс матери</label>'+
+     (sc.toco?'<label><input type="checkbox" data-r="peaks" checked> пики схваток</label>':'')+
+   '</div>'+
+   '<h4>Что выдало</h4><p>'+sc.sign+'</p>'+
+   '<h4>Почему так</h4><ul>'+sc.why.map(x=>'<li>'+x+'</li>').join('')+'</ul>'+
+   '<h4>Правильная тактика</h4><p><b>'+sc.best+'</b></p>'+
+   (partB?'<p style="margin-top:6px;color:var(--amber)">Ваш вариант — «'+S.vB+'» — тоже рабочий и ошибкой не считается. Эталонным выбран другой, потому что он закрывает вопрос быстрее.</p>':'')+
+   '<p style="margin-top:7px">'+sc.tactic+'</p>'+
+   (sc.treat?'<h4>'+sc.treatTitle+'</h4><ul>'+sc.treat.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'')+
+   '<div class="scoreline">'+
+     '<span>Ваш ответ: <b>'+(okA?'верно':'неверно — '+S.vA)+'</b></span>'+
+     '<span>Тактика: <b>'+(okB?'верно':partB?'приемлемо':'неверно — '+S.vB)+'</b></span>'+
+     '<span>Время до решения: <b>'+fmt(decided)+'</b> (эталон '+fmt(sc.ideal)+')</span>'+
+     (sc.urgent&&!inTime?'<span style="color:var(--crit)"><b>Промедление в брадикардии</b></span>':'')+
+     (extra>0?'<span>Лишних действий: <b>'+extra+'</b></span>':'')+
+   '</div>'+
+   '<h4>Запись в историю</h4>'+
+   '<textarea id="recTxt"></textarea>'+
+   '<div class="row2">'+
+     '<button class="ghost" id="copyBtn">Скопировать запись</button>'+
+     '<button class="ghost" id="againBtn">Пройти заново</button>'+
+     '<button class="ghost primary" id="nextBtn">Следующий сценарий</button>'+
+   '</div></div>';
+  $('debriefSlot').innerHTML='';$('debriefSlot').appendChild(d);
+  $('recTxt').value=sc.rec;
+  $('vpanel').classList.add('hidden');
+  d.querySelectorAll('.reveal input').forEach(inp=>inp.onchange=()=>{S.reveal[inp.dataset.r]=inp.checked;draw()});
+  buildActions();buildChips();draw();
+  $('copyBtn').onclick=e=>{
+    const ta=$('recTxt');ta.select();
+    (navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject())
+      .then(()=>e.target.textContent='Скопировано').catch(()=>e.target.textContent='Выделите и скопируйте');
+  };
+  $('againBtn').onclick=()=>{initScenario(S.i);window.scrollTo({top:0,behavior:'smooth'})};
+  $('nextBtn').onclick=()=>{initScenario((S.i+1)%SCEN.length);window.scrollTo({top:0,behavior:'smooth'})};
+  d.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+/* скорость времени и бумаги */
+function setRun(v){
+  document.querySelectorAll('#spd button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.s===String(v)));
+  if(v===0)S.running=false;else{S.running=true;S.speed=v}
+}
+$('spd').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setRun(+b.dataset.s)});
+$('pspd').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  paperSpeed=+b.dataset.p;
+  document.querySelectorAll('#pspd button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  if(!S.follow)S.viewEnd=clampView(S.viewEnd);draw();
+});
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('textarea,input'))return;
+  if(e.code==='Space'){e.preventDefault();if(S.done)return;setRun(S.running?0:S.speed)}
+  if(e.code==='ArrowLeft'||e.code==='ArrowRight'){
+    const step=(e.code==='ArrowLeft'?-1:1)*G.W*spp()*0.25;
+    S.viewEnd=clampView(rightEdge()+step);S.follow=S.viewEnd>=S.t;$('tolive').classList.toggle('hidden',S.follow);draw();
+  }
+});
+
+/* просмотр ленты назад: перетаскивание */
+function clampView(v){const w=G.W*spp();return clamp(v,Math.min(S.t,w*0.6),S.t+28*spp())}
+let drag=null;
+cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();S.hover=e.clientX-r.left;drag={x:e.clientX,te:rightEdge(),moved:false,id:e.pointerId};draw()});
+cv.addEventListener('pointermove',e=>{
+  const r=cv.getBoundingClientRect();S.hover=e.clientX-r.left;
+  if(drag){
+    const dx=e.clientX-drag.x;
+    if(!drag.moved&&Math.abs(dx)>5){drag.moved=true;try{cv.setPointerCapture(drag.id)}catch(_){}}
+    if(drag.moved){S.viewEnd=clampView(drag.te-dx*spp());S.follow=S.viewEnd>=S.t;$('tolive').classList.toggle('hidden',S.follow)}
+  }
+  draw();
+});
+const endDrag=()=>{drag=null};
+cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+cv.addEventListener('pointerleave',()=>{if(!drag){S.hover=null;draw()}});
+$('tolive').onclick=()=>{S.follow=true;$('tolive').classList.add('hidden');draw()};
+
+initScenario(0);
+</script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 // Простой service worker: network-first для навигации, cache-first для статики.
-const CACHE = 'ppk-check-v1';
+const CACHE = 'ppk-check-v2';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest', './icon.svg'])));
@@ -19,10 +19,11 @@ self.addEventListener('fetch', (e) => {
       fetch(req)
         .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./index.html', copy));
+          // каждая страница кэшируется под своим адресом (например, тренажёр ./ktg/)
+          caches.open(CACHE).then((c) => c.put(req, copy));
           return res;
         })
-        .catch(() => caches.match('./index.html')),
+        .catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html'))),
     );
     return;
   }
