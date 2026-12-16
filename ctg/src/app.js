@@ -949,10 +949,21 @@ function route() {
   if (changed && hash) window.scrollTo(0, 0);
 }
 
+// В «песочнице» встроенного просмотрщика History API может быть запрещён:
+// тогда просто не меняем адрес, а интерфейс продолжает работать.
+function setHash(id, push) {
+  try {
+    if (push) history.pushState(null, '', `#${id}`);
+    else history.replaceState(null, '', `#${id}`);
+  } catch (e) {
+    /* адрес не меняется */
+  }
+}
+
 function goPattern(id) {
   selectPattern(id);
   showSection('atlas');
-  if (location.hash.slice(1) !== id) history.pushState(null, '', `#${id}`);
+  if (location.hash.slice(1) !== id) setHash(id, true);
   const panel = $(`#p-${id}`);
   if (panel) panel.scrollIntoView({ block: 'start' });
 }
@@ -1035,7 +1046,7 @@ function init() {
       r.addEventListener('change', () => {
         if (!r.checked) return;
         selectPattern(r.value);
-        history.replaceState(null, '', `#${r.value}`);
+        setHash(r.value, false);
       }),
     );
     document.addEventListener('click', (ev) => {

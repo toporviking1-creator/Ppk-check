@@ -2,7 +2,7 @@
 // обновления), при отсутствии сети — из кэша; остальные файлы — из кэша.
 // Удаляет только свои старые кэши (ctg-patterns-*): соседние приложения на том же домене не трогает.
 const PREFIX = 'ctg-patterns-';
-const CACHE = PREFIX + '5.0.0-a0245fc7d9';
+const CACHE = PREFIX + '5.0.0-fe14091298';
 const CORE = ['./index.html'];
 const EXTRA = ['./manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 const SCOPE = self.registration.scope;
