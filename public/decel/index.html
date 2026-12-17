@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Интерактивный тренажёр: действия при пролонгированной децелерации и острой гипоксии плода. Лента КТГ идёт в реальном времени, действия отмечаются прямо на ленте.">
+<meta name="theme-color" content="#eef2fb">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Пролонгированная децелерация — тренажёр действий">
+<meta property="og:description" content="Восемь клинических сценариев острой гипоксии плода. Лента и монитор матери реагируют на ваши действия, разбор по правилу трёх минут.">
+<meta property="og:locale" content="ru_RU">
+<title>Пролонгированная децелерация — тренажёр действий</title>
+<style>
+:root{
+  --bg:#eef2fb; --surface:#fff; --ink:#1b2333; --ink-soft:#59637a;
+  --accent:#1a44c2; --line:#dfe5f3;
+  --ok:#1f7a3f; --warn:#b07800; --bad:#c0392b;
+  --radius:14px; --shadow:0 1px 2px rgba(27,35,51,.06),0 8px 24px rgba(27,35,51,.06);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font:400 16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  padding:14px 12px calc(24px + env(safe-area-inset-bottom));
+}
+.wrap{max-width:980px;margin:0 auto}
+h1{font-size:clamp(18px,4.4vw,24px);line-height:1.2;letter-spacing:-.02em;color:var(--accent);margin:0 0 4px}
+.sub{font-size:13.5px;color:var(--ink-soft);margin:0 0 14px}
+.card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:12px}
+button{font-family:inherit}
+
+/* --- настройки --- */
+.setup{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{appearance:none;border:0;background:var(--surface);color:var(--ink-soft);font:600 13px/1 inherit;padding:0 12px;min-height:36px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.setup select{min-height:36px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:500 13px/1 inherit;padding:0 8px;max-width:100%}
+.setup .lbl{font-size:12px;color:var(--ink-soft)}
+.iconbtn{appearance:none;cursor:pointer;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink-soft);font:600 13px/1 inherit}
+.iconbtn[aria-pressed="true"]{background:#eef4ff;border-color:#b9cbff;color:var(--accent)}
+
+/* --- клинический контекст --- */
+.ctx{
+  border-left:3px solid var(--accent);background:#f4f7ff;
+  border-radius:0 10px 10px 0;padding:10px 12px;font-size:14.5px;line-height:1.45;margin-bottom:12px;
+}
+.ctx b{color:var(--accent)}
+
+/* --- таймер и мониторы --- */
+.bar{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:10px}
+.clock{font:700 40px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.02em;min-width:120px;transition:color .3s}
+.clock small,.mon small{display:block;font:400 11.5px/1 -apple-system,sans-serif;color:var(--ink-soft);margin-top:6px;letter-spacing:0}
+.clock.t0{color:var(--ink-soft)} .clock.t1{color:var(--ink)} .clock.t2{color:var(--warn)} .clock.t3{color:var(--bad)}
+.mon{font:700 32px/1 ui-monospace,SFMono-Regular,Menlo,monospace;min-width:84px}
+.mon .heart{display:inline-block;font-size:18px;vertical-align:middle;margin-left:4px;color:var(--bad);transform-origin:center}
+.mon .heart.beat{animation:hb .18s ease-out}
+@keyframes hb{0%{transform:scale(1.35)}100%{transform:scale(1)}}
+.mon.lo{color:var(--bad)} .mon.mid{color:var(--warn)} .mon.ok{color:var(--ok)}
+.mom{font:600 13.5px/1.35 ui-monospace,monospace;color:var(--ink);padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:#fafbff}
+.mom span{white-space:nowrap}
+.mom .lo{color:var(--bad)} .mom .hi{color:var(--warn)}
+.mom small{display:block;font:400 11px/1 -apple-system,sans-serif;color:var(--ink-soft);margin-top:4px}
+.speed{display:flex;gap:5px;margin-left:auto}
+.speed button{
+  appearance:none;cursor:pointer;min-height:38px;padding:0 12px;border-radius:9px;
+  border:1px solid var(--line);background:var(--surface);color:var(--ink-soft);font:600 13px/1 inherit;
+}
+.speed button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* --- лента --- */
+.stripwrap{position:relative}
+.strip{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;background:#fff}
+canvas{display:block}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:11.5px;color:var(--ink-soft);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:0;border-top:2px solid #16233d;vertical-align:middle;margin-right:5px}
+.legend i.m{border-top:2px dashed #9aa3b8}
+.legend i.a{border-top:2px solid #1a44c2}
+.start{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;
+  background:rgba(255,255,255,.82);border-radius:10px;backdrop-filter:blur(2px);text-align:center;padding:10px;
+}
+.start[hidden]{display:none}
+.start p{margin:0;font-size:13px;color:var(--ink-soft);max-width:420px}
+.toasts{position:absolute;right:10px;top:10px;width:min(340px,calc(100% - 20px));display:flex;flex-direction:column;gap:6px;pointer-events:none;align-items:stretch}
+.toast{
+  background:rgba(22,35,61,.94);color:#fff;font-size:13px;line-height:1.35;padding:7px 11px;border-radius:10px;
+  box-shadow:0 6px 18px rgba(0,0,0,.18);max-width:520px;animation:tin .25s ease-out;
+}
+.toast.hint{background:rgba(26,68,194,.94)}
+.toast.bad{background:var(--bad)}
+.toast.ok{background:var(--ok)}
+.toast.out{opacity:0;transition:opacity .4s}
+@keyframes tin{from{transform:translateY(-6px);opacity:0}to{transform:none;opacity:1}}
+
+/* --- действия --- */
+.grp{margin-top:14px}
+.grp h3{font-size:12.5px;font-weight:600;color:var(--ink-soft);margin:0 0 7px;letter-spacing:.01em}
+.acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px}
+.act{
+  appearance:none;cursor:pointer;min-height:50px;padding:8px 26px 8px 10px;text-align:left;
+  border:1px solid var(--line);border-radius:11px;background:var(--surface);
+  color:var(--ink);font:500 13.5px/1.28 inherit;position:relative;transition:background .2s,border-color .2s;
+}
+.act kbd{position:absolute;right:6px;bottom:5px;font:600 10px/1 ui-monospace,monospace;color:#9aa3b8;border:1px solid var(--line);border-radius:4px;padding:2px 3px;background:#fafbff}
+.act:active{transform:scale(.98)}
+.act:focus-visible{outline:3px solid #9db4ff;outline-offset:2px}
+.act[data-done="1"]{background:#eef4ff;border-color:#b9cbff;color:var(--accent);font-weight:600}
+.act[data-done="1"]::after{content:"✓";position:absolute;top:6px;right:8px;font-size:12px}
+.act[data-done="1"] kbd{display:none}
+.act[data-done="x"]{background:#fdf0ee;border-color:#e08d84;color:var(--bad);text-decoration:line-through}
+.act[disabled]{opacity:.4;cursor:default}
+.act.crit{border-color:#f0c2bd}
+.act.crit[data-done="1"]{background:#fdf0ee;border-color:#e08d84;color:var(--bad)}
+.acts.wait .act{opacity:.55}
+@media (hover:none){.act kbd{display:none}.act{padding-right:10px}}
+
+/* --- журнал --- */
+.log{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;font-size:13.5px;line-height:1.45;max-height:260px;overflow:auto}
+.log-row{display:flex;gap:10px;padding:4px 0}
+.log-row .tm{flex:0 0 52px;font:600 13px/1.45 ui-monospace,monospace;color:var(--ink-soft)}
+.log-row .n{flex:0 0 20px;font:700 12px/1.55 ui-monospace,monospace;color:var(--accent)}
+.log-row.find{color:var(--bad);font-weight:600}
+.log-row.info{color:var(--ink-soft)}
+.log-row.good{color:var(--ok);font-weight:600}
+
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.btn{
+  appearance:none;cursor:pointer;min-height:48px;padding:0 18px;border-radius:11px;
+  font:600 15px/1 inherit;border:1px solid var(--accent);background:var(--accent);color:#fff;
+}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible{outline:3px solid #9db4ff;outline-offset:2px}
+
+/* --- разбор --- */
+.debrief{display:none}
+.debrief.on{display:block}
+.debrief h2{font-size:18px;margin:0 0 12px;color:var(--accent)}
+.debrief h4{font-size:13px;color:var(--ink-soft);margin:16px 0 6px;font-weight:600}
+.outc{display:flex;flex-wrap:wrap;gap:18px;align-items:baseline;margin-bottom:14px}
+.outc div b{display:block;font:700 27px/1 ui-monospace,monospace}
+.outc div span{font-size:12px;color:var(--ink-soft)}
+.outc .grade{display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:50%;font:800 22px/1 ui-monospace,monospace;color:#fff}
+.item{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14.5px;line-height:1.42}
+.item:first-of-type{border-top:0}
+.item .mk{flex:0 0 20px;font-size:16px}
+.item .tx b{display:block;font-size:13px;color:var(--ink-soft);font-weight:600;margin-bottom:2px}
+.ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+.teach{margin-top:14px;padding:12px;background:#f4f7ff;border-radius:10px;font-size:14.5px;line-height:1.5}
+.teach b{color:var(--accent)}
+.ideal{margin:0;padding-left:20px;font-size:14px;line-height:1.55}
+.ideal li::marker{color:var(--accent);font-weight:700}
+.phwrap{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.note{font-size:12.5px;color:var(--ink-soft);line-height:1.45;margin-top:12px}
+
+/* --- прогресс --- */
+.prog h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.prog h2 span{font-weight:500;color:var(--ink-soft);font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:7px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.3;cursor:pointer;background:var(--surface);text-align:left;appearance:none;color:var(--ink)}
+.tile b{display:block;font:700 18px/1.1 ui-monospace,monospace;margin-top:4px}
+.tile.none{color:var(--ink-soft);background:#fafbff}
+.tile.m{border-color:#9fd3b0;background:#f1faf4}
+.linkbtn{appearance:none;border:0;background:none;color:var(--ink-soft);font:500 12px/1 inherit;text-decoration:underline;cursor:pointer;padding:0;margin-left:auto}
+
+@media (max-width:560px){
+  .setup{flex-wrap:nowrap;gap:6px}
+  .setup select{flex:1;min-width:0}
+  .seg button,.iconbtn{padding:0 9px}
+  .iconbtn .t{display:none}
+  .bar{gap:10px 14px}
+  .clock{font-size:32px;min-width:0} .mon{font-size:28px;min-width:0}
+  .speed{margin-left:auto} .speed button{padding:0 9px}
+  .mom{order:5;width:100%;font-size:12.5px}
+  .toast{font-size:12px}
+}
+@media (max-width:420px){ .acts{grid-template-columns:1fr 1fr} }
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Пролонгированная децелерация</h1>
+<p class="sub">Лента идёт в реальном времени. Отмечайте действия — лента и монитор матери на них отвечают.</p>
+
+<div class="card">
+  <div class="setup">
+    <div class="seg" role="group" aria-label="Режим">
+      <button id="mTrain" aria-pressed="true" title="Подсказки по ходу случая">Обучение</button>
+      <button id="mExam" aria-pressed="false" title="Без подсказок">Экзамен</button>
+    </div>
+    <select id="pick" aria-label="Сценарий">
+      <option value="">Случайный сценарий</option>
+    </select>
+    <button class="iconbtn" id="snd" aria-pressed="false" title="Звук допплера (клавиша S)">🔈<span class="t"> Звук</span></button>
+  </div>
+
+  <div class="ctx" id="ctx"></div>
+
+  <div class="bar">
+    <div class="clock t0" id="clock">0:00<small>от начала децелерации</small></div>
+    <div class="mon" id="fhrNow">—<span class="heart" id="heart">♥</span><small>ЧСС плода, уд/мин</small></div>
+    <div class="mom" id="mom">—<small>монитор матери</small></div>
+    <div class="speed" role="group" aria-label="Скорость">
+      <button data-s="1" aria-pressed="false">×1</button>
+      <button data-s="4" aria-pressed="true">×4</button>
+      <button data-s="10" aria-pressed="false">×10</button>
+    </div>
+  </div>
+
+  <div class="stripwrap">
+    <div class="strip" id="strip"><canvas id="cv"></canvas></div>
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+    <div class="start" id="startov">
+      <button class="btn" id="startBtn">▶ Начать случай</button>
+      <p>Прочитайте вводную. После старта идёт запись КТГ, через полторы минуты начнётся децелерация.<br>
+      Клавиши: цифры и Q W E R — действия, пробел — пауза, N — новый случай.</p>
+    </div>
+  </div>
+  <div class="legend">
+    <span><i></i>ЧСС плода</span><span><i class="m"></i>пульс матери</span><span><i class="a"></i>ваши действия (номер — в журнале)</span>
+  </div>
+
+  <div class="grp">
+    <h3>Немедленно</h3>
+    <div class="acts" id="g1"></div>
+  </div>
+  <div class="grp">
+    <h3>Устранение причины</h3>
+    <div class="acts" id="g2"></div>
+  </div>
+  <div class="grp">
+    <h3>Родоразрешение</h3>
+    <div class="acts" id="g3"></div>
+  </div>
+
+  <div class="log" id="log" aria-live="polite"></div>
+
+  <div class="row">
+    <button class="btn ghost" id="pause">Пауза</button>
+    <button class="btn ghost" id="fresh">Новый случай</button>
+  </div>
+</div>
+
+<div class="card debrief" id="debrief"></div>
+
+<div class="card prog" id="prog"></div>
+
+<p class="note">
+  Прототип для отработки последовательности действий. Динамика ЧСС, гемодинамики матери и падение pH — упрощённая модель,
+  а не физиологический симулятор. Пороги времени — «правило трёх минут»:
+  3 — помощь и исключение острых событий, 6 — операционная, 9 — решение, 12–15 — извлечение плода.
+</p>
+
+</div>
+
+<script>
+/* ==========================================================
+   СЦЕНАРИИ
+   ========================================================== */
+const SCEN = [
+  {
+    id:'hyper', short:'Гиперстимуляция',
+    ctx:'<b>Первый период родов, 39 недель.</b> Родовозбуждение окситоцином 12 мл/ч, открытие 6 см. Эпидуральной анальгезии нет. Схваток за последние 10 минут — 6.',
+    cause:'Гиперстимуляция матки окситоцином',
+    toco:{ int:70, amp:58, tone:26 },
+    nadir:72, sev:1, oxytocin:true,
+    mat:{ hr:88, sys:122, dia:76, spo2:98 },
+    fix:[ {need:['toco'], lat:50}, {need:['oxy'], lat:220} ],
+    fixHint:'остановить окситоцин и выполнить острый токолиз (одна остановка окситоцина действует медленно)',
+    teach:'Тахисистолия — самая частая и самая обратимая причина пролонгированной децелерации. Матка не успевает расслабиться, межворсинчатый кровоток не восстанавливается. Остановка окситоцина работает медленно — посмотрите, как постепенно редеют схватки на токограмме, — поэтому при выраженной брадикардии её дополняют острым токолизом.',
+    ideal:['Позвать на помощь — сразу','Остановить окситоцин — в первую минуту','Влагалищное исследование — до 3-й минуты','Острый токолиз — сразу после исключения острых событий','При отсутствии восстановления к 6–9-й минуте — операционная и решение']
+  },
+  {
+    id:'hypo', short:'Гипотензия после ЭА',
+    ctx:'<b>Первый период родов, 40 недель.</b> Восемь минут назад введена тестовая доза эпидуральной анальгезии. Окситоцин 6 мл/ч. Посмотрите на монитор матери.',
+    cause:'Артериальная гипотензия после эпидуральной анальгезии',
+    toco:{ int:160, amp:52, tone:11 },
+    nadir:78, sev:1, oxytocin:true,
+    mat:{ hr:104, sys:80, dia:45, spo2:98 },
+    fix:[ {need:['pos','fluid'], lat:60}, {need:['vaso'], lat:45} ],
+    fixHint:'поднять АД матери: положение на левый бок + болюс инфузии и/или вазопрессор',
+    teach:'Падение АД матери снижает перфузию межворсинчатого пространства. Плод здесь вторичен — лечить надо мать: положение, объём, при необходимости вазопрессор. Следите за монитором: ЧСС плода восстанавливается, когда систолическое АД поднимается выше 100. Токолиз тут не поможет, окситоцин всё равно стоит остановить.',
+    ideal:['Позвать на помощь, остановить окситоцин','Положение на левый бок','Болюс инфузии и/или фенилэфрин — цель САД ≥ 100','Влагалищное исследование — до 3-й минуты','Контроль АД каждые 2–3 минуты']
+  },
+  {
+    id:'aorto', short:'Аортокавальная компрессия',
+    ctx:'<b>Первый период родов, 38 недель.</b> Роженица только что легла на спину для осмотра. Окситоцина нет, эпидуральной анальгезии нет.',
+    cause:'Аортокавальная компрессия в положении на спине',
+    toco:{ int:170, amp:50, tone:10 },
+    nadir:80, sev:1, oxytocin:false,
+    mat:{ hr:96, sys:102, dia:62, spo2:98 },
+    fix:[ {need:['pos'], lat:30} ],
+    fixHint:'повернуть роженицу на левый бок',
+    teach:'Самая дешёвая в исправлении причина. Одно движение — поворот на левый бок — снимает сдавление нижней полой вены. Прежде чем строить сложные гипотезы, посмотрите, в каком положении лежит женщина.',
+    ideal:['Позвать на помощь','Положение на левый бок — в первую минуту','Влагалищное исследование — до 3-й минуты']
+  },
+  {
+    id:'push', short:'Потуги во втором периоде', stage2:true,
+    ctx:'<b>Второй период родов, 41 неделя.</b> Потуги 25 минут, головка на тазовом дне, открытие полное. Окситоцин 10 мл/ч.',
+    cause:'Быстрое опускание головки на фоне непрерывных потуг',
+    toco:{ int:90, amp:70, tone:18, pushing:true },
+    nadir:75, sev:1.1, oxytocin:true,
+    mat:{ hr:102, sys:128, dia:80, spo2:98 },
+    fix:[ {need:['push'], lat:40} ],
+    fixHint:'прекратить потуги на несколько схваток',
+    teach:'Во втором периоде плод переносит нагрузку хуже: потуги на фоне схваток почти не оставляют пауз. Прекращение потуг на несколько схваток часто восстанавливает ритм. Если ритм не восстанавливается, при головке на тазовом дне быстрее всего — вакуум-экстракция, а не кесарево сечение.',
+    ideal:['Позвать на помощь, остановить окситоцин','Сверить с пульсом матери (второй период!)','Прекратить потуги','Влагалищное исследование','Нет восстановления — вакуум-экстракция']
+  },
+  {
+    id:'prolapse', short:'Выпадение пуповины',
+    ctx:'<b>Первый период родов, 39 недель.</b> Три минуты назад произошло излитие околоплодных вод. Открытие 7 см, головка над входом в малый таз. Окситоцин 8 мл/ч.',
+    cause:'Выпадение петель пуповины',
+    toco:{ int:160, amp:50, tone:11 },
+    nadir:64, sev:1.3, oxytocin:true,
+    mat:{ hr:90, sys:118, dia:72, spo2:98 },
+    fix:null,
+    veFind:'При влагалищном исследовании во влагалище определяются пульсирующие петли пуповины!',
+    teach:'Одно из трёх острых событий, которые исключаются в первую очередь. Консервативные меры бесполезны — нужны смещение предлежащей части вверх (рука во влагалище до извлечения), коленно-локтевое положение и экстренное родоразрешение. Посмотрите на ленту: отжатие головки частично возвращает ритм и покупает время. Ключ к диагнозу — влагалищное исследование, а не разглядывание ленты.',
+    ideal:['Позвать на помощь, остановить окситоцин','Влагалищное исследование — немедленно (только что излились воды)','Отжать предлежащую часть и не отпускать','Перевод в операционную','Экстренное кесарево — решение сразу, не дожидаясь 9-й минуты']
+  },
+  {
+    id:'abrupt', short:'Отслойка плаценты',
+    ctx:'<b>Первый период родов, 37 недель.</b> Внезапная постоянная боль в животе, тёмные кровянистые выделения. Окситоцина нет. Преэклампсия.',
+    cause:'Преждевременная отслойка нормально расположенной плаценты',
+    toco:{ int:110, amp:22, tone:52 },
+    nadir:68, sev:1.5, drift:0.8, oxytocin:false,
+    mat:{ hr:100, sys:148, dia:96, spo2:98 },
+    fix:null,
+    veFind:'Матка в гипертонусе, между схватками не расслабляется, кровянистые выделения продолжаются.',
+    teach:'Гипертонус матки на токограмме плюс боль и кровотечение. Обратите внимание на монитор: «нормальное» АД при исходной преэклампсии и нарастающая тахикардия — это скрытая кровопотеря. Токолиз противопоказан. Обратимой причины нет — счёт идёт на минуты, единственное решение — родоразрешение.',
+    ideal:['Позвать на помощь','Влагалищное исследование — до 3-й минуты','Перевод в операционную','Экстренное кесарево — сразу после постановки диагноза','Инфузия — по гемодинамике матери; токолиз противопоказан']
+  },
+  {
+    id:'rupture', short:'Разрыв матки',
+    ctx:'<b>Первый период родов, 39 недель.</b> Рубец на матке после кесарева сечения. Родовозбуждение окситоцином 10 мл/ч, открытие 8 см. Роженица жалуется на постоянную боль в области рубца.',
+    cause:'Разрыв матки по рубцу',
+    toco:{ int:120, amp:45, tone:12, ceases:true },
+    nadir:62, sev:1.6, drift:0.6, oxytocin:true,
+    mat:{ hr:96, sys:118, dia:74, spo2:98 },
+    fix:null,
+    veFind:'Предлежащая часть подвижна и определяется выше, чем ранее, схватки прекратились.',
+    teach:'Классическая триада — пролонгированная децелерация, прекращение схваток на токограмме и подъём предлежащей части. Ленту при рубце на матке нужно читать вместе с токограммой и монитором матери: исчезновение сокращений и растущая тахикардия здесь важнее, чем сама брадикардия.',
+    ideal:['Позвать на помощь, остановить окситоцин','Влагалищное исследование — до 3-й минуты','Перевод в операционную','Экстренное кесарево — сразу','Инфузия — по гемодинамике матери']
+  },
+  {
+    id:'mhr', short:'Пульс матери на ленте', stage2:true,
+    ctx:'<b>Второй период родов, 40 недель.</b> Потуги 35 минут, головка в узкой части полости малого таза, открытие полное. Наружный ультразвуковой датчик, роженица беспокойна, часто меняет положение. Окситоцина нет.',
+    cause:'Запись пульса матери вместо ЧСС плода (потеря сигнала)',
+    toco:{ int:150, amp:60, tone:12, pushing:true },
+    nadir:92, sev:0, oxytocin:false, fall:3, recDur:3,
+    mat:{ hr:92, sys:124, dia:78, spo2:98 },
+    fix:[ {need:['mpulse'], lat:14} ],
+    fixHint:'сверить ЧСС на ленте с пульсом матери и переставить датчик',
+    teach:'Наружный датчик легко «перескакивает» на сосуды матери, особенно во втором периоде, когда пульс матери растёт на потугах. Подсказки на ленте: обрыв записи перед «децелерацией», сохранённая вариабельность, подъёмы синхронно с потугами и совпадение с пунктиром пульса матери. Сверка с пульсом матери — обязательный первый шаг: без неё легко сделать ненужное экстренное кесарево, а в обратной ситуации — пропустить истинную брадикардию.',
+    ideal:['Позвать на помощь','Сверить с пульсом матери — в первую минуту','Переставить датчик / наложить спиральный электрод','Влагалищное исследование','Продолжить роды под контролем']
+  }
+];
+
+/* ==========================================================
+   ДЕЙСТВИЯ
+   ========================================================== */
+const ACTS = [
+  { id:'help',   g:1, key:'1', label:'Позвать на помощь' },
+  { id:'oxy',    g:1, key:'2', label:'Остановить окситоцин' },
+  { id:'ve',     g:1, key:'3', label:'Влагалищное исследование' },
+  { id:'mpulse', g:1, key:'4', label:'Сверить с пульсом матери' },
+  { id:'pos',    g:2, key:'5', label:'Положение на левый бок' },
+  { id:'fluid',  g:2, key:'6', label:'Болюс инфузии' },
+  { id:'vaso',   g:2, key:'7', label:'Вазопрессор (фенилэфрин)' },
+  { id:'toco',   g:2, key:'8', label:'Острый токолиз' },
+  { id:'push',   g:2, key:'9', label:'Прекратить потуги' },
+  { id:'elev',   g:2, key:'0', label:'Отжать предлежащую часть' },
+  { id:'o2',     g:2, key:'Q', label:'Кислород маской' },
+  { id:'theat',  g:3, key:'W', label:'Перевод в операционную', crit:true },
+  { id:'deliv',  g:3, key:'E', label:'Экстренное кесарево сечение', crit:true },
+  { id:'vac',    g:3, key:'R', label:'Вакуум-экстракция', crit:true }
+];
+const KEYCODE = k => /\d/.test(k) ? 'Digit'+k : 'Key'+k;
+
+/* ==========================================================
+   СОСТОЯНИЕ
+   ========================================================== */
+const FS = 4, DT = 1/FS, T0 = 90;          // децелерация начинается на 90-й секунде
+let sc, R, speed = 4, lastT = 0, mode = 'train';
+const $ = id => document.getElementById(id);
+
+/* ==========================================================
+   ХОЛСТ
+   ========================================================== */
+const cv = $('cv'), g2d = cv.getContext('2d');
+const PXMIN = 52, MINS = 18;
+const W = PXMIN*MINS, FT = 10, FH = 230, TT = FT+FH+20, TH = 78, H = TT+TH+10;
+const BMAX = 210, BMIN = 50;
+const yF = b => FT + (BMAX-b)/(BMAX-BMIN)*FH;
+const xT = t => t/(MINS*60)*W;
+(function fit(){
+  const dpr = Math.min(devicePixelRatio||1, 2);
+  cv.width = W*dpr; cv.height = H*dpr;
+  cv.style.width = W+'px'; cv.style.height = H+'px';
+  g2d.setTransform(dpr,0,0,dpr,0,0);
+})();
+
+/* ==========================================================
+   МОДЕЛЬ
+   ========================================================== */
+const ramp = (k, t, lat, amt) => {
+  const d = R.done[k];
+  return d !== undefined && t > d ? amt*Math.min(1, (t-d)/lat) : 0;
+};
+
+// гемодинамика матери
+function matAt(t){
+  const m = sc.mat, a = Math.max(0, (t-T0)/60);
+  let hr = m.hr, sys = m.sys, dia = m.dia;
+  if (sc.id === 'rupture'){ hr += Math.min(38, a*4.2); sys -= Math.min(34, a*3.6); dia -= Math.min(24, a*2.6); }
+  if (sc.id === 'abrupt'){  hr += Math.min(26, a*2.8); sys -= Math.min(26, a*2.4); dia -= Math.min(16, a*1.5); }
+  if (sc.id === 'hypo'){
+    const up = ramp('pos',t,30,12) + ramp('fluid',t,90,10) + ramp('vaso',t,45,22);
+    sys += up; dia += up*0.6; hr -= Math.min(14, up*0.45);
+  } else {
+    sys += ramp('fluid',t,90,5) + ramp('vaso',t,45,18); dia += ramp('fluid',t,90,3) + ramp('vaso',t,45,10);
+  }
+  if (sc.toco.pushing && !(R.done.push !== undefined && t > R.done.push)) hr += 16*R.ucNow;
+  hr += Math.sin(t/19)*1.4;
+  return { hr, sys:Math.min(175,sys), dia:Math.min(110,dia), spo2:m.spo2 };
+}
+
+function nadirAt(t){
+  let n = R.nadir;
+  if (sc.drift) n -= Math.min(12, Math.max(0,(t-T0)/60)*sc.drift);
+  if (sc.id === 'prolapse') n += (98 - R.nadir)*Math.min(1, ramp('elev',t,40,1));
+  if (sc.id === 'abrupt')   n -= ramp('toco',t,60,7);
+  return n;
+}
+
+// «истинная» ЧСС плода без шума
+function targetAt(t){
+  if (t < T0) return R.base + 16*Math.exp(-(((t-38)/9)**2));      // одна акцелерация в начале записи
+  if (sc.id === 'mhr') return R.base;
+  const fall = sc.fall || 35, n = nadirAt(t);
+  const dec = tt => R.base - (R.base - n)*Math.min(1, (tt-T0)/fall);
+  if (R.recoverAt === null || t < R.recoverAt) return dec(t);
+  const v0 = dec(R.recoverAt), p = Math.min(1, (t-R.recoverAt)/(sc.recDur||95));
+  return v0 + (R.base + 3 - v0)*p;
+}
+
+// то, что видит монитор
+function shownTarget(t, mhr){
+  if (sc.id === 'mhr' && t >= T0 && (R.recoverAt === null || t < R.recoverAt)) return mhr;
+  return targetAt(t);
+}
+function gapAt(t){
+  if (sc.id !== 'mhr') return false;
+  if (t >= T0 && t < T0+7) return true;
+  return R.recoverAt !== null && t >= R.recoverAt-9 && t < R.recoverAt;
+}
+function varAmpAt(t){
+  if (t < T0) return 11;
+  if (sc.id === 'mhr' && (R.recoverAt === null || t < R.recoverAt)) return 7;
+  if (R.recoverAt !== null && t > R.recoverAt + (sc.recDur||95)) return sc.id==='mhr' ? 11 : 8;
+  let v = Math.max(1.5, 11 - (t-T0)/45);
+  if (sc.id === 'prolapse' && R.done.elev !== undefined) v = Math.max(v, 4);
+  return v;
+}
+
+function step(){
+  const t = R.simT, d = R.done, c = sc.toco;
+
+  // токограмма: фаза схватки, окситоцин урежает схватки
+  let int = c.int;
+  if (sc.oxytocin && d.oxy !== undefined && t > d.oxy) int += Math.min(100, (t-d.oxy)/3);
+  R.ucPh = (R.ucPh + DT/int) % 1;
+  const ceased = c.ceases && t > T0 + 20;
+  const tocol  = d.toco !== undefined && t > d.toco + 45 && t < d.toco + 45 + 600;
+  const sh = (ceased || tocol) ? 0 : Math.exp(-16*(R.ucPh-0.5)**2);
+  R.ucNow = sh;
+  let u = c.tone + Math.sin(t/13)*1.3 + c.amp*sh;
+  if (c.pushing && sh > 0.45 && !(d.push !== undefined && t > d.push)) u += 24*Math.pow(Math.max(0, Math.sin(t*1.1)), 6);
+  if (ceased) u = 8 + Math.sin(t/17)*1.2;
+  R.uc.push(Math.max(0, Math.min(100, u)));
+
+  // мать
+  const m = matAt(t);
+  R.mhr.push(m.hr);
+
+  // плод
+  R.ou = R.ou*0.94 + (Math.random()*2-1);
+  if (gapAt(t)) R.fhr.push(NaN);
+  else {
+    const v = R.ou * varAmpAt(t) * 0.42;
+    R.fhr.push(Math.max(BMIN, Math.min(BMAX, shownTarget(t, m.hr) + v + (Math.random()-0.5)*0.7)));
+  }
+
+  // pH: падает, пока истинная ЧСС < 100, глубже — быстрее
+  const ft = targetAt(t);
+  if (ft < 100) R.pH -= 0.008*((100-ft)/25 + 0.4)*sc.sev*(DT/60);
+  else if (ft > 110 && R.pH < R.pH0) R.pH += 0.002*(DT/60);
+  if (R.fhr.length % (FS*5) === 0) R.phHist.push([t, R.pH]);
+
+  R.simT += DT;
+}
+
+/* ==========================================================
+   ОТРИСОВКА
+   ========================================================== */
+function path(arr, stride, fx, fy){
+  g2d.beginPath(); let pen = false;
+  for (let i = 0; i < arr.length; i += stride){
+    const v = arr[i];
+    if (!Number.isFinite(v)){ pen = false; continue; }
+    const x = fx(i), y = fy(v);
+    pen ? g2d.lineTo(x,y) : g2d.moveTo(x,y); pen = true;
+  }
+  g2d.stroke();
+}
+
+function draw(){
+  g2d.clearRect(0,0,W,H);
+  g2d.fillStyle = '#fff'; g2d.fillRect(0,0,W,H);
+
+  for (let b = BMIN; b <= BMAX; b += 10){
+    g2d.strokeStyle = b%30===0 ? '#f0c9c2' : '#fbe6e2'; g2d.lineWidth = 1;
+    g2d.beginPath(); g2d.moveTo(0,yF(b)+.5); g2d.lineTo(W,yF(b)+.5); g2d.stroke();
+  }
+  g2d.fillStyle = 'rgba(63,157,91,.06)'; g2d.fillRect(0, yF(160), W, yF(110)-yF(160));
+  g2d.fillStyle = 'rgba(192,57,43,.05)'; g2d.fillRect(0, yF(100), W, yF(BMIN)-yF(100));
+
+  for (let u = 0; u <= 100; u += 20){
+    const y = TT + (100-u)/100*TH;
+    g2d.strokeStyle = '#fbe6e2'; g2d.beginPath(); g2d.moveTo(0,y+.5); g2d.lineTo(W,y+.5); g2d.stroke();
+  }
+  for (let m = 0; m <= MINS; m++){
+    const x = xT(m*60);
+    g2d.strokeStyle = '#f0c9c2'; g2d.beginPath(); g2d.moveTo(x+.5,FT); g2d.lineTo(x+.5,TT+TH); g2d.stroke();
+    // подписи шкалы повторяются каждые 3 минуты — видны при прокрутке
+    if (m % 3 === 0){
+      g2d.fillStyle = '#b98b82'; g2d.font = '10px ui-monospace,monospace';
+      for (let b = 60; b <= 210; b += 30) g2d.fillText(b, x+3, yF(b)-3);
+    }
+  }
+
+  // начало децелерации и пороги 3 / 6 / 9 / 12 / 15
+  [[T0,'начало','#16233d']].concat(
+    [3,6,9,12,15].map(m=>[T0+m*60, m+"'", m<=3?'#3f9d5b':m<=6?'#d9a316':'#c0392b'])
+  ).forEach(([t,lab,col])=>{
+    if (t > MINS*60) return;
+    g2d.strokeStyle = col; g2d.lineWidth = 1; g2d.setLineDash([3,3]);
+    g2d.beginPath(); g2d.moveTo(xT(t)+.5, FT); g2d.lineTo(xT(t)+.5, FT+FH); g2d.stroke();
+    g2d.setLineDash([]);
+    g2d.fillStyle = col; g2d.font = '600 10px -apple-system,sans-serif';
+    g2d.fillText(lab, xT(t)+3, FT+FH-4);
+  });
+
+  if (!R) return;
+
+  // пульс матери (второй канал)
+  g2d.strokeStyle = '#9aa3b8'; g2d.lineWidth = 1.1; g2d.setLineDash([4,3]);
+  path(R.mhr, 8, i => xT(i/FS), yF);
+  g2d.setLineDash([]);
+
+  // ЧСС плода
+  g2d.strokeStyle = '#16233d'; g2d.lineWidth = 1.3;
+  path(R.fhr, 2, i => xT(i/FS), yF);
+
+  // токограмма
+  g2d.strokeStyle = '#46527a'; g2d.lineWidth = 1.1;
+  path(R.uc, 4, i => xT(i/FS), u => TT + (100-u)/100*TH);
+
+  // отметки действий
+  R.log.forEach(e=>{
+    if (e.kind !== 'act') return;
+    const x = xT(e.t), col = e.bad ? '#8a8f9c' : e.crit ? '#c0392b' : '#1a44c2';
+    g2d.strokeStyle = col; g2d.lineWidth = 1.8;
+    g2d.beginPath(); g2d.moveTo(x+.5, FT+18); g2d.lineTo(x+.5, TT+TH); g2d.stroke();
+    g2d.fillStyle = col;
+    g2d.beginPath(); g2d.arc(x, FT+9, 9, 0, 7); g2d.fill();
+    g2d.fillStyle = '#fff'; g2d.font = '700 11px ui-monospace,monospace';
+    g2d.textAlign = 'center'; g2d.fillText(e.n, x, FT+13); g2d.textAlign = 'left';
+  });
+
+  // курсор записи
+  if (!R.over){
+    const x = xT(R.simT);
+    g2d.fillStyle = 'rgba(26,68,194,.08)'; g2d.fillRect(x, FT, 3, TT+TH-FT);
+  }
+}
+
+/* ==========================================================
+   ЗВУК ДОППЛЕРА
+   ========================================================== */
+let actx = null, noiseBuf = null, soundOn = false, nextBeat = 0;
+function initAudio(){
+  if (actx) return;
+  actx = new (window.AudioContext || window.webkitAudioContext)();
+  noiseBuf = actx.createBuffer(1, actx.sampleRate*0.16, actx.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random()*2-1);
+}
+function beatAt(when, f){
+  const src = actx.createBufferSource(); src.buffer = noiseBuf;
+  const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 260 + f*1.2; bp.Q.value = 2.2;
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0, when);
+  g.gain.linearRampToValueAtTime(0.9, when+0.015);
+  g.gain.exponentialRampToValueAtTime(0.001, when+0.14);
+  src.connect(bp); bp.connect(g); g.connect(actx.destination);
+  src.start(when); src.stop(when+0.16);
+}
+function audioTick(){
+  if (!soundOn || !actx || !R || !R.running || R.over) return;
+  const now = actx.currentTime;
+  if (nextBeat < now) nextBeat = now + 0.05;
+  if (nextBeat - now < 0.12){
+    const f = currentFHR();
+    if (Number.isFinite(f)){
+      beatAt(nextBeat, f);
+      const delay = (nextBeat - now)*1000;
+      setTimeout(()=>{ const h = $('heart'); h.classList.remove('beat'); void h.offsetWidth; h.classList.add('beat'); }, delay);
+      nextBeat += 60/f;
+    } else nextBeat += 0.4;
+  }
+}
+
+/* ==========================================================
+   ЦИКЛ
+   ========================================================== */
+function tick(now){
+  const dt = Math.min(0.25, (now - lastT)/1000); lastT = now;
+  if (R && R.running && !R.over){
+    R.acc += dt*speed;
+    while (R.acc >= DT && R.simT < MINS*60){ step(); R.acc -= DT; }
+    events();
+    updMonitors(); draw(); autoScroll();
+  }
+  audioTick();
+  requestAnimationFrame(tick);
+}
+
+function events(){
+  const t = R.simT, s = t - T0, d = R.done;
+
+  if (!R.armed && t >= T0){
+    R.armed = true;
+    document.querySelectorAll('.acts').forEach(a => a.classList.remove('wait'));
+    toast('Децелерация. Время пошло.', 'bad');
+  }
+  // восстановление началось
+  if (R.recoverAt !== null && !R.recLogged && t >= R.recoverAt){
+    R.recLogged = true;
+    addLog({ kind:'good', t, text: sc.id==='mhr' ? 'Сигнал плода получен: ЧСС '+Math.round(R.base)+' уд/мин, вариабельность сохранена.' : 'ЧСС плода начинает восстанавливаться.' });
+    toast(sc.id==='mhr' ? 'Сигнал плода восстановлен.' : 'ЧСС плода восстанавливается.', 'ok');
+  }
+
+  // подсказки в режиме обучения
+  if (mode === 'train' && t >= T0){
+    const fixed = R.recoverAt !== null;
+    const hint = (k, at, cond, text) => { if (!R.hints[k] && s >= at){ R.hints[k] = 1; if (cond()) toast('💡 '+text, 'hint'); } };
+    hint('help', 40, ()=>d.help===undefined, 'Первым делом — позвать на помощь.');
+    hint('oxy', 60, ()=>sc.oxytocin && d.oxy===undefined, 'Окситоцин всё ещё идёт.');
+    hint('src', 75, ()=>d.mpulse===undefined && sc.stage2, 'Второй период: это точно ЧСС плода? Сравните с пунктиром пульса матери.');
+    hint('ve', 120, ()=>d.ve===undefined, 'Острые события исключены? Нужно влагалищное исследование.');
+    hint('m3', 180, ()=>!fixed, '3 минуты. Есть ли обратимая причина — положение, АД, тонус матки, потуги?');
+    hint('m6', 360, ()=>!fixed && d.theat===undefined, '6 минут. Ритм не восстанавливается — переводите в операционную.');
+    hint('m9', 540, ()=>!fixed && R.delivAt===null, '9 минут. Пора принимать решение о родоразрешении.');
+  }
+
+  // исход
+  const recDone = R.recoverAt !== null && t > R.recoverAt + (sc.recDur||95) + 15 && targetAt(t) > 105;
+  if (R.delivAt !== null && t >= R.delivAt) finish('deliver');
+  else if (recDone) finish('recover');
+  else if (t >= MINS*60 - DT) finish('timeout');
+}
+
+function autoScroll(){
+  const s = $('strip');
+  const target = xT(R.simT) - s.clientWidth*0.62;
+  if (target > 0) s.scrollLeft = target;
+}
+
+function currentFHR(){
+  if (!R) return NaN;
+  let sum = 0, n = 0;
+  for (let i = R.fhr.length-1; i >= 0 && i >= R.fhr.length-8; i--) if (Number.isFinite(R.fhr[i])){ sum += R.fhr[i]; n++; }
+  return n >= 4 ? sum/n : NaN;
+}
+const mmss = s => (s < 0 ? '−' : '') + Math.floor(Math.abs(s)/60) + ':' + String(Math.floor(Math.abs(s))%60).padStart(2,'0');
+
+function updMonitors(){
+  const s = Math.floor(R.simT - T0);
+  const el = $('clock');
+  el.className = 'clock ' + (s < 0 ? 't0' : s < 180 ? 't1' : s < 540 ? 't2' : 't3');
+  el.innerHTML = mmss(s) + '<small>' + (s < 0 ? 'до децелерации' : 'от начала децелерации') + '</small>';
+
+  const f = currentFHR(), fe = $('fhrNow');
+  fe.className = 'mon ' + (!Number.isFinite(f) ? '' : f < 100 ? 'lo' : (f < 110 || f > 160) ? 'mid' : 'ok');
+  fe.firstChild.nodeValue = Number.isFinite(f) ? Math.round(f) : '- - -';
+
+  const m = matAt(R.simT);
+  $('mom').innerHTML =
+    `<span>ЧСС <b class="${m.hr>110?'hi':''}">${Math.round(m.hr)}</b></span> · ` +
+    `<span>АД <b class="${m.sys<90?'lo':m.sys>=140?'hi':''}">${Math.round(m.sys)}/${Math.round(m.dia)}</b></span> · ` +
+    `<span>SpO₂ ${m.spo2}%</span><small>монитор матери</small>`;
+}
+
+/* ==========================================================
+   ДЕЙСТВИЯ ПОЛЬЗОВАТЕЛЯ
+   ========================================================== */
+function addLog(e){ R.log.push(e); renderLog(); }
+
+function doAct(a){
+  if (!R || !R.started || R.over || R.done[a.id] !== undefined) return;
+  if (!R.running) return;
+  const t = R.simT, d = R.done, btn = document.querySelector('[data-act="'+a.id+'"]');
+  if (t < T0){ toast('Запись идёт нормально — действовать пока не нужно.', ''); return; }
+  d[a.id] = t;
+  R.seq++;
+  const entry = { kind:'act', n:R.seq, t, id:a.id, label:a.label, crit:!!a.crit };
+  R.log.push(entry);
+  btn.dataset.done = '1';
+
+  const m = matAt(t), f = currentFHR();
+
+  switch (a.id){
+    case 'oxy':
+      if (!sc.oxytocin) R.log.push({ kind:'info', t, text:'Окситоцин не вводился.' });
+      break;
+    case 've':
+      if (sc.veFind){ R.log.push({ kind:'find', t, text: sc.veFind }); toast(sc.veFind, 'bad'); }
+      else R.log.push({ kind:'info', t, text: sc.stage2
+        ? 'Открытие полное, пуповины нет, матка расслабляется между схватками, головка на прежнем уровне.'
+        : 'Выпадения пуповины нет, матка мягкая между схватками, предлежащая часть на прежнем уровне.' });
+      break;
+    case 'mpulse':
+      if (sc.id === 'mhr'){
+        const txt = 'Пульс матери '+Math.round(m.hr)+' — совпадает с ЧСС на ленте! Датчик записывает материнский пульс. Датчик переставлен.';
+        R.log.push({ kind:'find', t, text: txt }); toast(txt, 'bad');
+      } else {
+        R.log.push({ kind:'info', t, text:'Пульс матери '+Math.round(m.hr)+', на ленте '+(Number.isFinite(f)?Math.round(f):'—')+' — не совпадают. Децелерация истинная.' });
+      }
+      break;
+    case 'vaso':
+      if (m.sys >= 110) R.log.push({ kind:'info', t, text:'АД матери '+Math.round(m.sys)+'/'+Math.round(m.dia)+' — гипотензии нет, вазопрессор не показан.' });
+      break;
+    case 'push':
+      if (!sc.stage2) R.log.push({ kind:'info', t, text:'Первый период — потуг нет.' });
+      break;
+    case 'elev':
+      R.log.push({ kind:'info', t, text: sc.id==='prolapse'
+        ? 'Предлежащая часть отжата рукой, роженица в коленно-локтевом положении. Руку не убирать до извлечения.'
+        : 'Предлежащая часть отжата. Пуповины нет — манипуляция без показаний.' });
+      break;
+    case 'toco':
+      if (sc.id === 'abrupt'){ R.log.push({ kind:'find', t, text:'Кровотечение усилилось.' }); }
+      break;
+    case 'o2':
+      R.log.push({ kind:'info', t, text:'SpO₂ матери '+m.spo2+'% до начала подачи кислорода.' });
+      break;
+    case 'vac':
+      if (!sc.stage2){
+        d.vacFail = t; entry.bad = true; btn.dataset.done = 'x';
+        const txt = 'Вакуум-экстракция невозможна: открытие неполное, головка высоко.';
+        R.log.push({ kind:'find', t, text: txt }); toast(txt, 'bad');
+      } else {
+        const at = t + (d.help !== undefined ? 150 : 240);
+        setDeliv(at, 'vac');
+        R.log.push({ kind:'info', t, text:'Вакуум-экстрактор наложен. Извлечение ожидается через '+Math.round((at-t)/60*2)/2+' мин.' });
+      }
+      break;
+    case 'deliv': {
+      const prepped = d.theat !== undefined;
+      const at = t + (prepped ? 110 : 190) + (sc.stage2 ? 60 : 0);
+      setDeliv(at, 'cs');
+      R.log.push({ kind:'info', t, text:
+        (prepped ? 'Операционная готова.' : 'Операционная не подготовлена.') +
+        (sc.stage2 ? ' Головка глубоко в тазу — извлечение затруднено.' : '') +
+        ' Извлечение плода ожидается через '+Math.round((at-t)/60*2)/2+' мин.' });
+      break;
+    }
+    case 'theat':
+      if (R.delivBy === 'cs' && R.delivAt - t > 110) setDeliv(t + 110, 'cs', true);
+      break;
+  }
+
+  recomputeFix();
+  renderLog(); draw();
+}
+
+function setDeliv(at, by, force){
+  if (R.delivAt === null) R.delivDecT = R.simT;          // момент решения
+  if (R.delivAt === null || at < R.delivAt || force){ R.delivAt = at; R.delivBy = by; }
+}
+
+function recomputeFix(){
+  if (!sc.fix) return;
+  let best = null, bestT = null;
+  sc.fix.forEach(s=>{
+    if (s.need.every(k => R.done[k] !== undefined)){
+      const ft = Math.max(...s.need.map(k => R.done[k])), at = ft + s.lat;
+      if (best === null || at < best){ best = at; bestT = ft; }
+    }
+  });
+  if (best === null) return;
+  if (R.recoverAt === null || (best < R.recoverAt && R.simT < R.recoverAt)){ R.recoverAt = best; R.fixT = bestT; }
+}
+
+function renderLog(){
+  $('log').innerHTML = R.log.map(e=>{
+    const tm = mmss(Math.max(0, Math.floor(e.t - T0)));
+    if (e.kind === 'act')
+      return `<div class="log-row${e.bad?' info':''}"><span class="tm">${tm}</span><span class="n">${e.n}</span><span>${e.label}</span></div>`;
+    return `<div class="log-row ${e.kind}"><span class="tm">${tm}</span><span class="n"></span><span>${e.text}</span></div>`;
+  }).join('') || '<div class="log-row" style="color:var(--ink-soft)">Действий пока нет.</div>';
+  const l = $('log'); l.scrollTop = l.scrollHeight;
+}
+
+function toast(text, kind){
+  const box = $('toasts'), el = document.createElement('div');
+  el.className = 'toast ' + (kind||''); el.textContent = text;
+  box.appendChild(el);
+  while (box.children.length > 2) box.firstChild.remove();
+  setTimeout(()=>{ el.classList.add('out'); setTimeout(()=>el.remove(), 450); }, 4200);
+}
+
+/* ==========================================================
+   РАЗБОР
+   ========================================================== */
+function finish(how){
+  R.over = true; R.running = false;
+  $('pause').disabled = true;
+  document.querySelectorAll('.act').forEach(b => b.disabled = true);
+  updMonitors(); draw();
+  R.phHist.push([R.simT, R.pH]);
+
+  const d = R.done, pH = Math.max(6.80, R.pH);
+  const min = t => t === undefined ? null : (t - T0)/60;
+  const f1 = x => x.toFixed(1);
+  const out = [];
+  const chk = (cl, ttl, txt, w=1) => out.push({ cl, mk: cl==='ok'?'✓':cl==='warn'?'!':'✕', ttl, txt, w });
+
+  // 1. помощь
+  const th = min(d.help);
+  if (th === null) chk('bad','Помощь не вызвана','Первое действие при пролонгированной децелерации — позвать на помощь. В одиночку алгоритм не выполняется.');
+  else if (th <= 1) chk('ok','Помощь вызвана', f1(th)+' мин — сразу.');
+  else if (th <= 3) chk('ok','Помощь вызвана', f1(th)+' мин — в пределах первых трёх минут, но лучше сразу.', 0.8);
+  else chk('warn','Помощь вызвана поздно', f1(th)+' мин. Норматив — до 3 минут.');
+
+  // 2. окситоцин
+  if (sc.oxytocin){
+    const to = min(d.oxy);
+    if (to === null) chk('bad','Окситоцин не остановлен','Инфузия продолжалась всю децелерацию. Остановка окситоцина обязательна независимо от причины.');
+    else if (to <= 3) chk('ok','Окситоцин остановлен', f1(to)+' мин.');
+    else chk('warn','Окситоцин остановлен поздно', f1(to)+' мин.');
+  }
+
+  // 3. источник сигнала
+  const tm = min(d.mpulse);
+  if (sc.id === 'mhr'){
+    if (tm === null) chk('bad','Источник сигнала не проверен','На ленте был пульс матери. Сверка с пульсом матери — первое, что нужно сделать при «брадикардии» во втором периоде.');
+    else if (tm <= 2) chk('ok','Распознана запись пульса матери', f1(tm)+' мин — быстро.');
+    else chk('warn','Запись пульса матери распознана поздно', f1(tm)+' мин.');
+  } else if (tm !== null) chk('ok','Источник сигнала проверен','Децелерация подтверждена как истинная.', 0.5);
+  else if (sc.stage2) chk('warn','Пульс матери не сверен','Во втором периоде наружный датчик легко записывает пульс матери — сверка обязательна.', 0.5);
+
+  // 4. влагалищное исследование
+  const tv = min(d.ve);
+  const veLim = sc.id === 'prolapse' ? 2 : 4;
+  if (tv === null) chk(sc.id==='mhr'?'warn':'bad','Влагалищное исследование не выполнено','Без него нельзя исключить выпадение пуповины, отслойку и разрыв матки. Это обязательный шаг, а не опция.');
+  else if (tv <= veLim) chk('ok','Острые события исключены', f1(tv)+' мин.');
+  else chk('warn','Исследование выполнено поздно', f1(tv)+' мин.' + (sc.id==='prolapse'?' После излития вод исследование — первое действие.':''));
+
+  // 5. причина
+  if (sc.fix){
+    const tf = R.recoverAt === null ? null : (R.fixT - T0)/60;
+    if (tf === null) chk('bad','Причина не устранена','Причина была обратимой: '+sc.cause.toLowerCase()+'. Нужно было '+sc.fixHint+'.');
+    else if (tf <= 6) chk('ok','Причина устранена', sc.cause+'. Время до устранения — '+f1(tf)+' мин.');
+    else chk('warn','Причина устранена с опозданием', sc.cause+', '+f1(tf)+' мин.');
+    if (sc.id === 'hyper' && d.toco === undefined && R.recoverAt !== null)
+      chk('warn','Без токолиза','Одна остановка окситоцина подействовала, но медленно. Острый токолиз ускорил бы восстановление на несколько минут.', 0.5);
+    if (R.delivAt !== null && how === 'deliver'){
+      if (sc.id === 'mhr') chk('bad','Ненужное экстренное родоразрешение','Плод не страдал: на ленте был пульс матери. Оперативное родоразрешение без показаний.');
+      else if (R.recoverAt === null || R.delivDecT < R.fixT) chk('warn','Родоразрешение без попытки устранить причину','Обратимую причину можно было устранить за минуты и продолжить роды.', 0.5);
+    } else if (R.delivAt !== null && how === 'recover'){
+      chk('warn','Решение о родоразрешении отменено','Ритм восстановился раньше извлечения. Решение было преждевременным, но подготовка операционной — оправданна.', 0.3);
+    }
+    if (sc.id === 'push' && how === 'deliver' && R.delivBy === 'cs')
+      chk('warn','Кесарево при головке на тазовом дне','Вакуум-экстракция здесь быстрее и безопаснее: извлечение кесаревым при глубоко вставившейся головке затруднено.', 0.5);
+    if (sc.id === 'push' && how === 'deliver' && R.delivBy === 'vac')
+      chk('ok','Вакуум-экстракция','При полном открытии и головке на тазовом дне — самый быстрый путь.', 0.5);
+  } else {
+    const td = R.delivAt === null ? null : (R.delivDecT - T0)/60;
+    const lim = sc.id === 'prolapse' || sc.id === 'rupture' ? 5 : 6;
+    if (td === null) chk('bad','Решение о родоразрешении не принято','Обратимой причины не было: '+sc.cause.toLowerCase()+'. Единственный путь — родоразрешение.');
+    else if (td <= lim) chk('ok','Решение о родоразрешении', f1(td)+' мин — вовремя. При остром событии не ждут 9-й минуты.');
+    else if (td <= 9) chk('warn','Решение о родоразрешении', f1(td)+' мин. При установленном остром событии решение принимается сразу, не дожидаясь 9-й минуты.', 1);
+    else chk('bad','Решение принято поздно', f1(td)+' мин. Крайний срок — 9-я минута.');
+    const tt = min(d.theat);
+    if (tt !== null && td !== null && tt*60+T0 <= R.delivDecT) chk('ok','Операционная подготовлена заранее','Это сократило время до извлечения плода.', 0.5);
+    else if (td !== null) chk('warn','Операционная не подготовлена заранее','Перевод в операционную параллельно с диагностикой сокращает время до извлечения примерно на минуту.', 0.5);
+    if (sc.id === 'prolapse'){
+      const te = min(d.elev);
+      if (te === null) chk('bad','Предлежащая часть не отжата','При выпадении пуповины руку держат во влагалище, отжимая головку, до самого извлечения плода.');
+      else chk('ok','Предлежащая часть отжата', f1(te)+' мин. Компрессия пуповины уменьшилась.');
+    }
+    if ((sc.id === 'abrupt' || sc.id === 'rupture') && d.fluid !== undefined)
+      chk('ok','Инфузия при кровопотере','Гемодинамика матери поддержана.', 0.3);
+  }
+  if (how === 'deliver'){
+    const tot = (R.delivAt - T0)/60;
+    if (tot <= 15) chk('ok','Извлечение плода', f1(tot)+' мин от начала децелерации — в пределах 15 минут.', 0.5);
+    else chk('warn','Извлечение плода', f1(tot)+' мин от начала децелерации. Цель — 12–15 минут.', 0.5);
+  }
+
+  // 6. лишние и опасные действия
+  if (d.vacFail !== undefined) chk('bad','Попытка вакуум-экстракции при неполном открытии','Влагалищное оперативное родоразрешение возможно только при полном открытии и низко стоящей головке.');
+  if (d.toco !== undefined && sc.id === 'abrupt')
+    chk('bad','Токолиз при отслойке','Острый токолиз при отслойке плаценты противопоказан — он усиливает кровотечение и задерживает родоразрешение.');
+  else if (d.toco !== undefined && ['hypo','aorto','mhr','prolapse','rupture'].includes(sc.id))
+    chk('warn','Токолиз без показаний','Гиперактивности матки не было. Токолиз не устраняет эту причину.', 0.3);
+  if (d.vaso !== undefined && sc.id !== 'hypo' && !(sc.id==='rupture' || sc.id==='abrupt'))
+    chk('warn','Вазопрессор без гипотензии','АД матери было нормальным.', 0.3);
+  if (d.elev !== undefined && sc.id !== 'prolapse')
+    chk('warn','Отжатие предлежащей части без показаний','Манипуляция имеет смысл только при выпадении пуповины.', 0.3);
+  if (d.o2 !== undefined)
+    chk('warn','Кислород маской','Рутинная подача кислорода при нормальной сатурации у матери пользы не приносит и данными не подтверждена. Время лучше потратить на устранение причины.', 0.3);
+
+  // исход
+  const tot = (R.simT - T0)/60;
+  let apgar, verdict, vcl;
+  if (pH >= 7.20){ apgar = '8/9'; verdict = 'Плод не пострадал'; vcl = 'ok'; }
+  else if (pH >= 7.10){ apgar = '6/8'; verdict = 'Умеренный ацидоз'; vcl = 'warn'; }
+  else if (pH >= 7.00){ apgar = '4/7'; verdict = 'Выраженный ацидоз'; vcl = 'bad'; }
+  else { apgar = '2/5'; verdict = 'Тяжёлый ацидоз'; vcl = 'bad'; }
+  const howTxt = how === 'recover' ? 'Ритм восстановился, роды продолжены.'
+               : how === 'deliver' ? (R.delivBy === 'vac' ? 'Плод извлечён вакуум-экстракцией.' : 'Плод извлечён кесаревым сечением.')
+               : 'Время вышло — решение не принято.';
+  if (how === 'timeout'){ verdict = 'Критическая задержка'; vcl = 'bad'; }
+
+  // баллы: 60 — действия, 40 — исход
+  const wsum = out.reduce((s,o)=>s+o.w, 0);
+  const got  = out.reduce((s,o)=>s+o.w*(o.cl==='ok'?1:o.cl==='warn'?0.45:0), 0);
+  let score = Math.round(60*(wsum ? got/wsum : 0) + 40*Math.max(0, Math.min(1, (pH-7.0)/0.25)));
+  if (how === 'timeout') score = Math.min(score, 40);
+  const gr = score >= 90 ? ['A','#1f7a3f'] : score >= 75 ? ['B','#3f9d5b'] : score >= 60 ? ['C','#b07800'] : score >= 40 ? ['D','#d0661c'] : ['E','#c0392b'];
+
+  saveResult({ id:sc.id, pH:+pH.toFixed(2), score, mode, ts:Date.now() });
+
+  out.sort((a,b)=>({bad:0,warn:1,ok:2}[a.cl]-{bad:0,warn:1,ok:2}[b.cl]));
+
+  $('debrief').innerHTML = `
+    <h2>Разбор случая</h2>
+    <div class="outc">
+      <div><span class="grade" style="background:${gr[1]}">${gr[0]}</span></div>
+      <div><b>${score}</b><span>баллов из 100</span></div>
+      <div><b class="${vcl}">${pH.toFixed(2)}</b><span>pH пуповинной артерии</span></div>
+      <div><b class="${vcl}">${apgar}</b><span>Апгар</span></div>
+      <div><b>${tot.toFixed(1)}</b><span>минут от начала</span></div>
+      <div><b style="font-size:15px" class="${vcl}">${verdict}</b><span>${howTxt}</span></div>
+    </div>
+    <div class="phwrap"><canvas id="phcv"></canvas></div>
+    <h4>Ваши действия</h4>
+    ${out.map(o=>`<div class="item"><span class="mk ${o.cl}">${o.mk}</span><span class="tx"><b>${o.ttl}</b>${o.txt}</span></div>`).join('')}
+    <div class="teach"><b>Причина: ${sc.cause}.</b><br>${sc.teach}</div>
+    <h4>Как было бы оптимально</h4>
+    <ol class="ideal">${sc.ideal.map(x=>`<li>${x}</li>`).join('')}</ol>
+    <div class="row">
+      <button class="btn" id="again">Повторить этот случай</button>
+      <button class="btn ghost" id="next">Следующий случай</button>
+    </div>`;
+  $('debrief').classList.add('on');
+  $('again').onclick = () => { fresh(sc.id); window.scrollTo({top:0,behavior:'smooth'}); };
+  $('next').onclick  = () => { fresh(); window.scrollTo({top:0,behavior:'smooth'}); };
+  drawPH();
+  renderProg();
+  setTimeout(()=>$('debrief').scrollIntoView({behavior:'smooth',block:'start'}), 400);
+}
+
+function drawPH(){
+  const c = $('phcv'), wrap = c.parentElement;
+  const w = wrap.clientWidth, h = 170, dpr = Math.min(devicePixelRatio||1, 2);
+  c.width = w*dpr; c.height = h*dpr; c.style.width = w+'px'; c.style.height = h+'px';
+  const g = c.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0);
+  const L = 40, Rm = 10, Tp = 12, B = 24;
+  const tMax = Math.max(6, Math.ceil((R.simT - T0)/60));
+  const x = t => L + ((t-T0)/60)/tMax*(w-L-Rm);
+  const P0 = 6.85, P1 = 7.35;
+  const y = p => Tp + (P1-p)/(P1-P0)*(h-Tp-B);
+  g.fillStyle = '#fff'; g.fillRect(0,0,w,h);
+  [[7.20,'rgba(31,122,63,.07)',P1],[7.10,'rgba(176,120,0,.08)',7.20],[7.00,'rgba(208,102,28,.08)',7.10],[P0,'rgba(192,57,43,.08)',7.00]]
+    .forEach(([lo,col,hi])=>{ g.fillStyle = col; g.fillRect(L, y(hi), w-L-Rm, y(lo)-y(hi)); });
+  g.font = '10px ui-monospace,monospace'; g.fillStyle = '#59637a';
+  [7.30,7.20,7.10,7.00,6.90].forEach(p=>{ g.fillText(p.toFixed(2), 4, y(p)+3); g.strokeStyle='#eef0f6'; g.beginPath(); g.moveTo(L,y(p)+.5); g.lineTo(w-Rm,y(p)+.5); g.stroke(); });
+  for (let m = 0; m <= tMax; m += tMax > 12 ? 3 : 1) g.fillText(m+"'", x(T0+m*60)-4, h-8);
+  // отметки действий
+  R.log.forEach(e=>{
+    if (e.kind !== 'act' || e.bad) return;
+    g.strokeStyle = e.crit ? 'rgba(192,57,43,.45)' : 'rgba(26,68,194,.35)'; g.setLineDash([2,3]);
+    g.beginPath(); g.moveTo(x(e.t)+.5, Tp); g.lineTo(x(e.t)+.5, h-B); g.stroke(); g.setLineDash([]);
+    g.fillStyle = e.crit ? '#c0392b' : '#1a44c2'; g.font = '700 10px ui-monospace,monospace';
+    g.fillText(e.n, x(e.t)+2, Tp+9);
+  });
+  // кривая pH
+  g.strokeStyle = '#1a44c2'; g.lineWidth = 2; g.beginPath();
+  R.phHist.filter(p=>p[0] >= T0).forEach(([t,p],i)=> i ? g.lineTo(x(t), y(p)) : g.moveTo(x(t), y(p)));
+  g.stroke();
+  g.fillStyle = '#1b2333'; g.font = '600 11px -apple-system,sans-serif';
+  g.fillText('pH плода по ходу децелерации', L+6, h-B-6);
+}
+
+/* ==========================================================
+   ПРОГРЕСС
+   ========================================================== */
+const STORE = 'decel-trainer-v2';
+function loadHist(){ try { return JSON.parse(localStorage.getItem(STORE)) || []; } catch(e){ return []; } }
+function saveResult(r){
+  const h = loadHist(); h.push(r);
+  try { localStorage.setItem(STORE, JSON.stringify(h.slice(-200))); } catch(e){}
+}
+function renderProg(){
+  const h = loadHist();
+  const best = {};
+  h.forEach(r => { if (!best[r.id] || r.score > best[r.id].score) best[r.id] = r; });
+  const mastered = SCEN.filter(s => best[s.id] && best[s.id].score >= 80).length;
+  $('prog').innerHTML = `
+    <h2>Прогресс <span>освоено ${mastered} из ${SCEN.length} · сыграно ${h.length}</span>
+      ${h.length ? '<button class="linkbtn" id="reset">сбросить</button>' : ''}</h2>
+    <div class="tiles">${SCEN.map((s,i)=>{
+      const b = best[s.id];
+      if (!b) return `<button class="tile none" data-sc="${s.id}">Сценарий ${i+1}<b>—</b>не пройден</button>`;
+      return `<button class="tile ${b.score>=80?'m':''}" data-sc="${s.id}">${s.short}<b>${b.score}</b>лучший · pH ${b.pH.toFixed(2)}</button>`;
+    }).join('')}</div>`;
+  document.querySelectorAll('.tile').forEach(t => t.onclick = () => { fresh(t.dataset.sc); window.scrollTo({top:0,behavior:'smooth'}); });
+  const r = $('reset'); if (r) r.onclick = () => { if (confirm('Сбросить все результаты?')){ localStorage.removeItem(STORE); renderProg(); } };
+}
+
+/* ==========================================================
+   ЗАПУСК
+   ========================================================== */
+function build(){
+  [1,2,3].forEach(g=>{
+    $('g'+g).innerHTML = ACTS.filter(a=>a.g===g)
+      .map(a=>`<button class="act${a.crit?' crit':''}" data-act="${a.id}">${a.label}<kbd>${a.key}</kbd></button>`).join('');
+  });
+  document.querySelectorAll('.act').forEach(b=>{
+    b.onclick = () => doAct(ACTS.find(a=>a.id===b.dataset.act));
+  });
+  $('pick').innerHTML = '<option value="">Случайный сценарий</option>' +
+    SCEN.map((s,i)=>`<option value="${s.id}">${i+1}. ${s.short} (раскрывает причину)</option>`).join('');
+}
+
+let bag = [];
+function nextRandom(){
+  if (!bag.length){
+    bag = SCEN.map(s=>s.id).sort(()=>Math.random()-0.5);
+    if (sc && bag[0] === sc.id) bag.push(bag.shift());
+  }
+  return bag.shift();
+}
+
+function fresh(id){
+  const pickId = id || $('pick').value || nextRandom();
+  sc = SCEN.find(s=>s.id===pickId);
+  R = {
+    base: 136 + Math.round(Math.random()*12),
+    nadir: sc.nadir + Math.round(Math.random()*6-3),
+    fhr:[], mhr:[], uc:[], simT:0, acc:0, ou:0, seq:0, ucPh:Math.random(), ucNow:0,
+    done:{}, log:[], recoverAt:null, fixT:null, delivAt:null, delivBy:null, delivDecT:null,
+    over:false, running:false, started:false, armed:false, recLogged:false, hints:{},
+    pH: 7.30 + Math.random()*0.03, phHist:[]
+  };
+  if (sc.id === 'mhr') R.base = 140;
+  R.pH0 = R.pH;
+  // предзапись: первые секунды ленты уже на экране
+  for (let i = 0; i < FS*4; i++) step();
+  $('ctx').innerHTML = sc.ctx;
+  $('debrief').classList.remove('on');
+  $('pause').disabled = true;
+  $('pause').textContent = 'Пауза';
+  $('startov').hidden = false;
+  $('toasts').innerHTML = '';
+  document.querySelectorAll('.act').forEach(b=>{ b.disabled = false; delete b.dataset.done; });
+  document.querySelectorAll('.acts').forEach(a => a.classList.add('wait'));
+  renderLog(); updMonitors(); draw();
+  $('strip').scrollLeft = 0;
+}
+
+function start(){
+  if (!R || R.started) return;
+  R.started = true; R.running = true;
+  $('startov').hidden = true;
+  $('pause').disabled = false;
+  lastT = performance.now();
+  if (soundOn && actx) actx.resume();
+}
+
+function togglePause(){
+  if (!R || R.over) return;
+  if (!R.started){ start(); return; }
+  R.running = !R.running;
+  $('pause').textContent = R.running ? 'Пауза' : 'Продолжить';
+}
+
+$('startBtn').onclick = start;
+$('fresh').onclick = () => fresh();
+$('pause').onclick = togglePause;
+$('pick').onchange = () => fresh($('pick').value || undefined);
+document.querySelectorAll('.speed button').forEach(b=>{
+  b.onclick = () => {
+    speed = +b.dataset.s;
+    document.querySelectorAll('.speed button').forEach(o=>o.setAttribute('aria-pressed', String(o===b)));
+  };
+});
+const setMode = m => {
+  mode = m;
+  $('mTrain').setAttribute('aria-pressed', String(m==='train'));
+  $('mExam').setAttribute('aria-pressed', String(m==='exam'));
+  try { localStorage.setItem(STORE+'-mode', m); } catch(e){}
+};
+$('mTrain').onclick = () => setMode('train');
+$('mExam').onclick  = () => setMode('exam');
+$('snd').onclick = () => {
+  soundOn = !soundOn;
+  $('snd').setAttribute('aria-pressed', String(soundOn));
+  $('snd').innerHTML = (soundOn ? '🔊' : '🔈') + '<span class="t"> Звук</span>';
+  if (soundOn){ initAudio(); actx.resume(); nextBeat = 0; }
+};
+
+document.addEventListener('keydown', e=>{
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.tagName === 'SELECT') return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePause(); return; }
+  if (e.code === 'KeyN'){ fresh(); return; }
+  if (e.code === 'KeyS'){ $('snd').click(); return; }
+  const a = ACTS.find(a => KEYCODE(a.key) === e.code);
+  if (a){ e.preventDefault(); doAct(a); }
+});
+document.addEventListener('visibilitychange', ()=>{
+  if (document.hidden && R && R.running && !R.over) togglePause();
+});
+
+try { const m = localStorage.getItem(STORE+'-mode'); if (m) setMode(m); } catch(e){}
+build(); fresh(); renderProg();
+lastT = performance.now(); requestAnimationFrame(tick);
+</script>
+</body>
+</html>
