@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Меконий в родах</title>
+<meta name="claude:search" content="Учебное приложение для акушеров о мекониальном окрашивании околоплодных вод в родах. Можно листать реалистичные синтетические ленты КТГ с разметкой, проходить тренажёр интерпретации, идти по интерактивному алгоритму ведения и заполнять чек-лист у постели. Выглядит как кардиомонитор с розовой миллиметровой бумагой под тёмно-оливковой шапкой. Похоже на атлас КТГ и клинический справочник.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@500;600;700&family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#11140b);--ink:light-dark(#191c12,#eef0e4);--mut:light-dark(#5b6150,#a9ae9a);
+--ol:light-dark(#3a4414,#1d230b);--ol2:light-dark(#56621f,#7b8a35);--olt:light-dark(#eef1df,#1b2010);
+--line:light-dark(#dfe3cf,#2c331b);--card:light-dark(#f7f8f0,#171b0f);
+--red:light-dark(#c8231b,#ff6a5f);--amb:light-dark(#a86a00,#f0b84a);--grn:light-dark(#3f6b12,#a7d26a);
+--redt:light-dark(#fde9e7,#3a1512);--ambt:light-dark(#fff3d9,#33260b);--grnt:light-dark(#ebf4dc,#18260c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Golos Text",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Onest,"Golos Text",system-ui,sans-serif;line-height:1.08;margin:0}
+h2{font-size:clamp(26px,3.4vw,38px);margin-bottom:14px}
+h3{font-size:19px;margin:0 0 8px}
+p{margin:0 0 10px}
+a{color:var(--ol2)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.band{padding-block:clamp(22px,3.4vw,48px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--ol);color:#f3f5e6}
+header .band{padding-bottom:0}
+.top{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:flex-end;justify-content:space-between}
+header h1{font-size:clamp(34px,5vw,52px);color:#fff}
+.lede{max-width:62ch;color:#dfe4c6;margin:10px 0 0;font-size:17px}
+.key{display:flex;gap:10px;flex-wrap:wrap}
+.key div{background:#ffffff14;border-radius:12px;padding:8px 14px}
+@media(max-width:600px){.key{flex-wrap:nowrap;width:100%}.key div{flex:1 1 0;padding:8px 10px}.key b{font-size:20px}}
+.key b{display:block;font:700 24px/1.1 Onest,sans-serif;color:#fff}
+.key span{font-size:13px;color:#cfd6b0}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:22px;scrollbar-width:none}
+nav a{flex:none;color:#e6ead2;text-decoration:none;padding:12px 16px;border-radius:12px 12px 0 0;font-weight:500;min-height:44px}
+nav a:hover{background:#ffffff12}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+section.view{display:none}section.view.on{display:block}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px;min-height:44px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--ol2)}
+.btn.pri{background:var(--ol2);border-color:var(--ol2);color:#fff}
+.btn[aria-pressed=true]{background:var(--ol);color:#fff;border-color:var(--ol)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--card);padding:8px 12px;min-height:42px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ol);color:#fff}
+select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:6px 10px;font-size:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}
+.chip{flex:none;scroll-snap-align:start;text-align:start;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 14px;cursor:pointer;min-height:44px;max-width:240px}
+.chip small{display:block;color:var(--mut);font-size:13px}
+.chip[aria-pressed=true]{border-color:var(--ol2);background:var(--olt);box-shadow:inset 0 0 0 1px var(--ol2)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:6px;vertical-align:1px}
+.k-ok{background:var(--grn)}.k-warn{background:var(--amb)}.k-bad{background:var(--red)}
+/* monitor */
+.mon{background:#2a2d27;border-radius:18px;padding:10px;box-shadow:0 1px 0 #ffffff10 inset,0 10px 30px #0003}
+.mbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 4px 10px;color:#e8eadf}
+.mbar .seg button{background:#3a3e35;color:#e8eadf}.mbar .seg{border-color:#4a4f44}
+.mbar .seg button[aria-pressed=true]{background:#c9d48f;color:#1d2209}
+.mbar select{background:#3a3e35;color:#e8eadf;border-color:#4a4f44}
+.mbar .btn{background:#3a3e35;color:#e8eadf;border-color:#4a4f44}
+.mbar .btn.pri{background:#c9d48f;color:#1d2209;border-color:#c9d48f}
+.mbar label{display:flex;align-items:center;gap:6px;font-size:14px;min-height:44px;cursor:pointer}
+.mbar input[type=checkbox]{width:20px;height:20px;accent-color:#c9d48f}
+.read{margin-inline-start:auto;font:500 14px/1.2 "Golos Text",monospace;color:#c9d48f;min-height:20px;font-variant-numeric:tabular-nums}
+.cv{display:block;width:100%;height:clamp(330px,46vw,470px);border-radius:6px;touch-action:pan-y;cursor:grab;background:#fffaf6}
+.cv:active{cursor:grabbing}
+.ov{display:block;width:100%;height:44px;margin-top:8px;border-radius:6px;cursor:pointer;background:#3a3e35}
+.pos{width:100%;margin:8px 0 0;accent-color:#c9d48f;height:28px}
+.mfoot{display:flex;justify-content:space-between;color:#9da190;font-size:13px;padding:4px 4px 0;flex-wrap:wrap;gap:6px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:22px;align-items:start;margin-top:14px}
+@media(max-width:980px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.meta{color:var(--mut);font-size:14px;margin-bottom:8px}
+.ctx{font-size:15px}
+ol.marks{padding:0;margin:6px 0 12px;list-style:none;counter-reset:m}
+ol.marks li{counter-increment:m;display:flex;gap:10px;padding:8px;border-radius:10px;cursor:pointer;font-size:15px}
+ol.marks li:hover{background:var(--olt)}
+ol.marks li::before{content:counter(m);flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:600 13px Onest,sans-serif;color:#fff;background:var(--c,#777)}
+.verd{border-radius:12px;padding:12px 14px;margin:10px 0;font-weight:500}
+.verd.ok{background:var(--grnt);color:var(--grn)}.verd.warn{background:var(--ambt);color:var(--amb)}.verd.bad{background:var(--redt);color:var(--red)}
+.verd span{display:block;color:var(--ink);font-weight:400;font-size:15px;margin-top:4px}
+ul.act{margin:6px 0 0;padding-inline-start:20px}ul.act li{margin-bottom:6px}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+/* quiz */
+.opts{display:grid;gap:8px;margin:8px 0 14px}
+.opt{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;text-align:start;cursor:pointer;min-height:44px}
+.opt[aria-pressed=true]{border-color:var(--ol2);box-shadow:inset 0 0 0 2px var(--ol2)}
+.opt.right{background:var(--grnt);border-color:var(--grn)}.opt.wrong{background:var(--redt);border-color:var(--red)}
+.score{display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+.score b{font:700 34px/1 Onest,sans-serif;color:var(--ol2)}
+/* algo */
+.path{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.path span{background:var(--olt);border-radius:999px;padding:4px 12px;font-size:14px}
+.q{font:600 20px/1.25 Onest,sans-serif;margin-bottom:10px}
+.qlist{margin:0 0 12px;padding-inline-start:20px;font-size:15px;color:var(--mut)}
+.tree{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px}
+@media(max-width:700px){.tree{grid-template-columns:minmax(0,1fr)}}
+.col{display:grid;gap:8px;align-content:start}
+.col>h3{text-align:center;background:var(--olt);border-radius:10px;padding:8px}
+.nd{border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px;background:var(--bg);position:relative}
+.nd+.nd::before,.pair+.nd::before,.nd+.pair::before{content:"";position:absolute;left:50%;top:-9px;height:8px;border-left:2px solid var(--line)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;position:relative}
+.pair .nd{text-align:center}
+.nd.hit{border-color:var(--ol2);background:var(--olt);box-shadow:inset 0 0 0 1px var(--ol2);font-weight:500}
+.nd.end{border-style:dashed}
+/* bedside */
+.form{align-items:end;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+.f label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+.f input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px;font-size:16px}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:6px;margin-top:14px}
+.checks label{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:15px;min-height:44px}
+.checks input{width:20px;height:20px;flex:none;margin-top:2px;accent-color:var(--ol2)}
+.checks h4{grid-column:1/-1;margin:10px 0 0;font:600 15px Onest,sans-serif;color:var(--mut)}
+.res{position:sticky;top:12px}
+@media(max-width:980px){.res{position:static}}
+.lvl{border-radius:14px;padding:16px;margin-bottom:12px}
+.lvl b{display:block;font:700 22px/1.15 Onest,sans-serif}
+.lvl.ok{background:var(--grnt);color:var(--grn)}.lvl.warn{background:var(--ambt);color:var(--amb)}.lvl.bad{background:var(--redt);color:var(--red)}
+.lvl span{color:var(--ink);font-size:15px}
+.flags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.flags span{font-size:13px;border-radius:999px;padding:3px 10px;background:var(--olt)}
+.flags .bad{background:var(--redt);color:var(--red)}.flags .warn{background:var(--ambt);color:var(--amb)}
+textarea{width:100%;min-height:130px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px;font:14px/1.45 "Golos Text",sans-serif;color:var(--ink)}
+/* knowledge */
+.cols3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.bars{display:grid;gap:12px}
+.bar{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;align-items:center}
+@media(max-width:640px){.bar{grid-template-columns:minmax(0,1fr)}}
+.bar .tr{background:var(--olt);border-radius:8px;height:30px;position:relative;overflow:hidden}
+.bar .tr i{position:absolute;inset:0 auto 0 0;background:var(--ol2);border-radius:8px}
+.bar .tr i.r{background:var(--red)}
+.bar .tr em{position:absolute;left:10px;top:50%;transform:translateY(-50%);font:600 14px Onest,sans-serif;font-style:normal;color:#fff;text-shadow:0 1px 2px #0006}
+.bar small{display:block;color:var(--mut);font-size:13px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:start;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 14px Onest,sans-serif;color:var(--mut)}
+.pe{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.pe ul{margin:0;padding-inline-start:20px}.pe li{margin-bottom:8px}
+.big{font:700 clamp(40px,6vw,64px)/1 Onest,sans-serif;color:var(--red)}
+.ev{display:grid;gap:14px}
+.ev .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px}
+@media(max-width:700px){.ev .card{grid-template-columns:minmax(0,1fr)}}
+.ev h3{margin:0}.tag{display:inline-block;font-size:13px;border-radius:999px;padding:2px 10px;margin-top:6px}
+.tag.no{background:var(--redt);color:var(--red)}.tag.yes{background:var(--grnt);color:var(--grn)}.tag.mid{background:var(--ambt);color:var(--amb)}
+ol.src{padding-inline-start:22px}ol.src li{margin-bottom:10px}
+footer{background:var(--ol);color:#cfd6b0;font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+ <div class="band"><div class="wrap">
+  <div class="top">
+   <div>
+    <h1>Меконий в родах</h1>
+    <p class="lede">Окрашивание вод меконием — всегда значимо. Решает не густота, а то, что показывает КТГ: признаки воспаления, тип гипоксического стресса и наличие декомпенсации.</p>
+   </div>
+   <div class="key">
+    <div><b>5–20%</b><span>родов с ООМП</span></div>
+    <div><b>×51</b><span>риск хориоамнионита при ЧСС &gt;160 + ООМП</span></div>
+    <div><b>5–11%</b><span>развивают САМ</span></div>
+   </div>
+  </div>
+  <nav id="nav" aria-label="Разделы">
+   <a href="#ktg">Ленты КТГ</a><a href="#trainer">Тренажёр</a><a href="#algo">Алгоритм</a><a href="#bedside">У постели</a><a href="#patho">Патофизиология</a><a href="#newborn">Доказательства и новорождённый</a><a href="#sources">Источники</a>
+  </nav>
+ </div></div>
+</header>
+
+<main>
+<!-- ЛЕНТЫ -->
+<section class="view band" id="v-ktg"><div class="wrap">
+ <div class="chips" id="sclist" role="group" aria-label="Сценарии"></div>
+ <div class="grid2">
+  <div>
+   <div class="mon" id="m1"></div>
+   <p class="note">Ленты синтетические: сгенерированы моделью ЧСС плода (базальный ритм, вариабельность, акцелерации, децелерации, схватки, артефакты) по описаниям главы 13. Это не записи реальных пациенток. Кнопка «Новый вариант» даёт другую реализацию того же паттерна.</p>
+  </div>
+  <div class="card" id="scard"></div>
+ </div>
+</div></section>
+
+<!-- ТРЕНАЖЁР -->
+<section class="view band" id="v-trainer"><div class="wrap">
+ <div class="score"><h2>Тренажёр интерпретации</h2><div><b id="sc-n">0/0</b> <span class="meta">верных ответов</span></div><button class="btn" id="sc-reset">Сбросить счёт</button></div>
+ <p class="meta">Случайная лента без подписей. Определите ведущий процесс и тактику, затем сверьтесь с разбором.</p>
+ <div class="grid2">
+  <div><div class="mon" id="m2"></div></div>
+  <div class="card" id="qcard"></div>
+ </div>
+</div></section>
+
+<!-- АЛГОРИТМ -->
+<section class="view band" id="v-algo"><div class="wrap">
+ <h2>Алгоритм ведения при ООМП</h2>
+ <p class="meta">По рисунку 13.3 и таблице 13.2 главы. Отвечайте на вопросы — путь подсвечивается на схеме.</p>
+ <div class="grid2">
+  <div class="card" id="astep"></div>
+  <div class="card"><div class="tree" id="atree"></div></div>
+ </div>
+</div></section>
+
+<!-- У ПОСТЕЛИ -->
+<section class="view band" id="v-bedside"><div class="wrap">
+ <h2>Оценка у постели</h2>
+ <p class="meta">Отметьте то, что есть сейчас. Вывод пересчитывается сразу; данные хранятся только в этом браузере.</p>
+ <div class="grid2">
+  <div class="card">
+   <div class="form">
+    <div class="f"><label for="b-ga">Срок, нед</label><input id="b-ga" type="number" inputmode="decimal" min="22" max="43" step="0.1" value="40"></div>
+    <div class="f"><label for="b-b0">Базальная ЧСС при поступлении</label><input id="b-b0" type="number" inputmode="numeric" min="90" max="200" value="125"></div>
+    <div class="f"><label for="b-b1">Базальная ЧСС сейчас</label><input id="b-b1" type="number" inputmode="numeric" min="60" max="220" value="140"></div>
+    <div class="f"><label for="b-t">t° матери, °C</label><input id="b-t" type="number" inputmode="decimal" min="35" max="42" step="0.1" value="37.2"></div>
+    <div class="f"><label for="b-p">Пульс матери, уд/мин</label><input id="b-p" type="number" inputmode="numeric" min="40" max="180" value="88"></div>
+    <div class="f"><label for="b-w">Лейкоциты, ×10⁹/л</label><input id="b-w" type="number" inputmode="decimal" min="1" max="60" step="0.1" placeholder="нет данных"></div>
+   </div>
+   <div class="checks" id="bchecks"></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn" id="b-clear">Очистить</button></div>
+  </div>
+  <div class="res" id="bres"></div>
+ </div>
+</div></section>
+
+<!-- ПАТОФИЗИОЛОГИЯ -->
+<section class="view band" id="v-patho"><div class="wrap">
+ <h2>Почему меконий опасен</h2>
+ <div class="cols3" id="causes"></div>
+ <h3 style="margin-top:30px">Цифры главы и обзоров</h3>
+ <div class="bars" id="bars"></div>
+ <p class="note">Частота САМ различается между источниками: около 11% родов с ООМП по данным главы и около 5% по обзору Gallo, Romero и соавт. (2023).</p>
+ <h3 style="margin-top:30px">Состав мекония и его след на КТГ (табл. 13.1)</h3>
+ <div class="scroll"><table class="stack" id="comp"><thead><tr><th>Компонент</th><th>Влияние на внутриутробную среду</th><th>Изменения КТГ / у новорождённого</th></tr></thead><tbody></tbody></table></div>
+ <h3 style="margin-top:30px">Признаки на КТГ при ООМП</h3>
+ <div class="cols3" id="ctgsig"></div>
+ <div class="pe" style="margin-top:30px">
+  <div class="card"><h3>Ключевые жемчужины</h3><ul id="pearls"></ul></div>
+  <div class="card"><h3>Ключевые ошибки</h3><ul id="pitfalls"></ul></div>
+ </div>
+</div></section>
+
+<!-- НОВОРОЖДЁННЫЙ / ДОКАЗАТЕЛЬСТВА -->
+<section class="view band" id="v-newborn"><div class="wrap">
+ <h2>Что подтверждено исследованиями</h2>
+ <p class="meta">Вмешательства, которые обсуждают при ООМП, и что о них говорят систематические обзоры и руководства.</p>
+ <div class="ev" id="ev"></div>
+ <h3 style="margin-top:30px">Новорождённый из мекониальных вод: первые минуты</h3>
+ <div class="cols3" id="nb"></div>
+</div></section>
+
+<!-- ИСТОЧНИКИ -->
+<section class="view band" id="v-sources"><div class="wrap">
+ <h2>Источники</h2>
+ <ol class="src" id="src"></ol>
+ <div class="card" style="margin-top:18px"><h3>О споре вокруг физиологической интерпретации КТГ</h3><p>Глава опирается на Международное консенсусное заявление по физиологической интерпретации КТГ (пересмотр 2024). В 2026 г. французская группа указала, что рандомизированных исследований этого подхода пока нет, согласованность между наблюдателями не выше, чем у классических систем, а большая часть доказательств получена авторами метода; идёт проспективное исследование PHYSGUIDE. Практический вывод: используйте физиологические признаки (рост базальной ЧСС от исходной, цикличность, ZigZag, тип гипоксии) как дополнительный слой к действующим клиническим рекомендациям и протоколу учреждения, а не вместо них.</p></div>
+</div></section>
+</main>
+
+<footer><div class="band"><div class="wrap">Учебный инструмент по главе 13 «Меконий. Почему он опасен?» (Bolten, Gunaratne, Chandraharan) и современным обзорам. Не заменяет клинические рекомендации Минздрава РФ, протокол учреждения и решение врача.</div></div></footer>
+
+<script>
+{
+/* ---------- генератор синтетической КТГ ---------- */
+const HZ=4;
+const mul=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const ss=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+const bump=x=>x<=0||x>=1?0:0.5-0.5*Math.cos(2*Math.PI*x);
+function sim(seed,min){
+ const n=min*60*HZ,r=mul(seed);
+ const g=()=>{let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())};
+ return{n,min,r,g,rr:(a,b)=>a+(b-a)*r(),off:new Float32Array(n),u:new Float32Array(n),vs:new Float32Array(n).fill(1),fm:[],C:[],marks:[]};
+}
+function each(S,t0,t1,fn){const a=Math.max(0,Math.floor(t0*HZ)),b=Math.min(S.n,Math.ceil(t1*HZ));for(let i=a;i<b;i++)fn(i,i/HZ)}
+function ctr(S,t,dur,amp,push){
+ each(S,t,t+dur,(i,s)=>{const x=(s-t)/dur;S.u[i]+=amp*Math.pow(Math.sin(Math.PI*x),1.7)});
+ if(push){const k=2+Math.floor(S.r()*2);let ps=t+dur*0.22;for(let j=0;j<k;j++){const pd=S.rr(5,9),pa=S.rr(14,28),p0=ps;each(S,p0,p0+pd,(i,s)=>{S.u[i]+=pa*bump((s-p0)/pd)});ps+=pd+S.rr(3,6)}}
+ const c={t,dur,amp};S.C.push(c);return c;
+}
+function train(S,from,to,iv,du,am,push){let t=from;while(t<to-30){ctr(S,t,S.rr(...du),S.rr(...am),push);t+=S.rr(...iv)}return S.C}
+function irr(S,from,to){let t=from;while(t<to){const d=S.rr(22,42),a=S.rr(7,20),t0=t;each(S,t0,t0+d,(i,s)=>{S.u[i]+=a*Math.pow(Math.sin(Math.PI*(s-t0)/d),1.4)});t+=S.rr(32,70)}}
+function acc(S,t,dur,amp){each(S,t,t+dur,(i,s)=>{S.off[i]+=amp*Math.pow(bump((s-t)/dur),.75)});S.fm.push(t+S.rr(-4,10))}
+function edec(S,c,k){each(S,c.t,c.t+c.dur,(i,s)=>{S.off[i]-=k*c.amp*Math.pow(Math.sin(Math.PI*(s-c.t)/c.dur),1.7)})}
+function ldec(S,c,depth){const t=c.t+c.dur*0.45,d=c.dur*1.15;each(S,t,t+d,(i,s)=>{const b=bump((s-t)/d);S.off[i]-=depth*b;S.vs[i]*=1-0.35*b})}
+function vdec(S,t,depth,dur,o={}){
+ const d1=o.d1||S.rr(7,13),d2=o.d2||S.rr(9,16),h=Math.max(2,dur-d1-d2);
+ each(S,t,t+dur,(i,s)=>{const x=s-t;const y=Math.min(1,ss(x/d1))*(1-ss((x-d1-h)/d2))*(0.72+0.28*Math.sin(Math.PI*Math.min(1,x/(d1+h)))**0.6);S.off[i]-=depth*y;if(x>d1&&x<d1+h)S.vs[i]*=o.vk??0.75});
+ if(o.os){const ot=t+dur-5,od=S.rr(40,62),oa=S.rr(15,24);each(S,ot,ot+od,(i,s)=>{const b=Math.pow(bump((s-ot)/od),.7);S.off[i]+=oa*b;S.vs[i]*=1-0.8*Math.min(1,b*2)});return ot}
+}
+function pdec(S,t,depth,hold){
+ const dn=S.rr(70,95),up=S.rr(130,170);
+ each(S,t,t+dn+hold+up,(i,s)=>{const x=s-t;const y=x<dn?ss(x/dn):x<dn+hold?1-0.12*Math.sin(Math.PI*(x-dn)/hold):1-ss((x-dn-hold)/up);S.off[i]-=depth*y;S.vs[i]*=x<dn?1.25:0.85});
+}
+function fin(S,base,v,tau=9,o={}){
+ const n=S.n,f=new Float32Array(n),dt=1/HZ;let ou=0,ar=0;
+ for(let i=0;i<n;i++){const s=i/HZ,V=v(s),T=typeof tau=='function'?tau(s):tau;
+  ou+=-ou/T*dt+Math.sqrt(2*dt/T)*S.g();ar=0.55*ar+0.5*S.g();
+  let y=base(s)+S.off[i];
+  if(o.sin)y+=o.sin*Math.sin(2*Math.PI*s/o.per+0.4*Math.sin(s/90))+0.35*ar;
+  else y+=S.vs[i]*(V*ou+V*0.2*ar);
+  f[i]=Math.round(y*4)/4}
+ for(let k=0;k<(o.gaps??4);k++){const a=Math.floor(S.r()*n),l=Math.floor(S.rr(3,14)*HZ);for(let i=a;i<Math.min(n,a+l);i++)f[i]=NaN}
+ for(let k=0;k<(o.spk??5);k++){const a=Math.floor(S.r()*n),l=1+Math.floor(S.r()*2),d=(S.r()<.6?-1:1)*S.rr(14,32);for(let i=a;i<Math.min(n,a+l);i++)f[i]+=d}
+ let tu=0;for(let i=0;i<n;i++){const s=i/HZ;tu+=-tu/6*dt+Math.sqrt(2*dt/6)*S.g();S.u[i]=Math.max(0,Math.min(100,(o.tone??12)+S.u[i]+1.1*tu+0.8*Math.sin(2*Math.PI*s/4.3)))}
+ return{f,u:S.u,fm:S.fm,marks:S.marks};
+}
+const M=(a,b,t,k,p)=>({a,b,t,k,p});
+
+/* ---------- сценарии ---------- */
+const PROC=['Компенсировано: физиологическое ООМП','Воспаление / хориоамнионит (SOFI)','Острая гипоксия: длительная децелерация','Раздражение / компрессия пуповины','ZigZag: вегетативная нестабильность при быстро нарастающей гипоксии','Субострая гипоксия','Синусоидальный паттерн'];
+const TACT=['Продолжить роды: непрерывная КТГ, регулярная переоценка признаков инфекции','Устранить гипоксический стресс (окситоцин, потуги, тахисистолия, положение) и переоценить','Обследовать на инфекцию, антибиотики по протоколу, минимизировать стресс, планировать ускорение родоразрешения','Ускорить родоразрешение: КС или оперативные влагалищные роды'];
+const SC=[
+{id:'physio',name:'Физиологическое ООМП',ga:'40+3 нед',st:'I период, 6 см',min:40,clock:[3,40],b0:125,proc:0,tact:[0],
+ ctx:'Повторнородящая, спонтанные роды, излитие светлых вод 2 ч назад, сейчас воды окрашены меконием, жидкие. t° 36,9 °C. Окситоцин не вводится.',
+ v:['ok','Компенсированное состояние без признаков гипоксии и воспаления','Базальная стабильна и соответствует сроку, вариабельность нормальная, есть циклическая активность.'],
+ act:['Непрерывная КТГ до конца родов (ООМП в активной фазе)','Регулярно переоценивать t°, пульс матери, базальную ЧСС относительно исходной 125','Не назначать окситоцин без строгих показаний: суперимпозиция гипоксического стресса повышает риск САМ','Неонатолог в родзале; без рутинной санации ротоглотки и трахеи'],
+ gen(sd){const S=sim(sd,40);const C=train(S,40,2400,[150,210],[60,85],[40,60]);C.forEach((c,j)=>{if(j%2)edec(S,c,0.13)});
+  for(let t=70;t<13.6*60;t+=S.rr(140,240))acc(S,t,S.rr(25,48),S.rr(15,25));
+  for(let t=33.6*60;t<39.2*60;t+=S.rr(110,170))acc(S,t,S.rr(25,45),S.rr(15,24));
+  S.marks=[M(0,14,'Активный сон: акцелерации, вариабельность 5–25 уд/мин','ok'),M(14.5,32.5,'Спокойный сон: вариабельность снижена, акцелераций нет — нормальная цикличность','ok'),M(33,40,'Возврат активного сна — цикличность подтверждена','ok'),M(0,40,'Схватки 3 за 10 мин, ранние неглубокие децелерации','ok','u')];
+  return fin(S,s=>125+1.5*Math.sin(s/600),s=>{const m=s/60,q=ss((m-14)/1.2)*(1-ss((m-32)/1.2));return 3.2-2.1*q})}},
+{id:'sofi',name:'ООМП + хориоамнионит',ga:'39+5 нед',st:'I период, 5 см',min:40,clock:[11,10],b0:128,proc:1,tact:[2],
+ ctx:'Первородящая, безводный промежуток 19 ч, родовозбуждение окситоцином. При поступлении 4 ч назад базальная ЧСС 128. Сейчас воды зелёные, t° 38,1 °C, пульс 108.',
+ v:['bad','Признаки воспаления плода (SOFI) на фоне ООМП','Базальная выросла более чем на 10% без предшествующих децелераций, нет цикличности и акцелераций, эпизоды ZigZag, раздражимость миометрия — как на рис. 13.1.'],
+ act:['Остановить окситоцин: при воспалении гипоксия повреждает ткани быстрее','Полная оценка матери: t°, пульс, лейкоциты, СРБ, посев; антибиотики по протоколу хориоамнионита','Минимизировать гипоксический стресс, не допускать активных потуг на фоне ухудшения КТГ','По алгоритму (рис. 13.3): признаки инфекции в родах → ускорить родоразрешение','ФКК и STAN не исключают САМ и могут ложно успокаивать'],
+ gen(sd){const S=sim(sd,40);train(S,60,2400,[140,190],[60,80],[35,55]);irr(S,0,2400);
+  vdec(S,17*60,20,28);vdec(S,29.2*60,18,26);S.fm.push(300,1260,1900);
+  const zz=[[8,10.5],[23.5,26],[33,35.5]],inz=m=>zz.some(([a,b])=>m>a&&m<b);
+  S.marks=[M(0,40,'Базальная ~142 → 153: рост >10% от исходной 128 без предшествующих децелераций','bad'),...zz.map(([a,b])=>M(a,b,'Эпизод ZigZag: размах колебаний >25 уд/мин','bad')),M(0,40,'Нет акцелераций и циклической активности за 40 мин','bad'),M(0,40,'Раздражимость миометрия: мелкие частые сокращения между схватками','warn','u')];
+  return fin(S,s=>142+11*s/2400,s=>{const m=s/60;return inz(m)?8.2:3.4},s=>inz(s/60)?4.5:9)}},
+{id:'thick',name:'Густой меконий и маловодие',ga:'41+2 нед',st:'латентная фаза, 3 см',min:40,clock:[6,0],b0:140,proc:2,tact:[1,3],
+ ctx:'Переношенная беременность, по УЗИ маловодие. Плодный пузырь цел, при амниоскопии/амниотомии — густой меконий. Схватки нерегулярные.',
+ v:['bad','Повторяющиеся необъяснимые длительные децелерации в начале родов','Наиболее вероятна компрессия пуповины при выраженном маловодии с густым ООМП (рис. 13.2), сохраняется раздражимость миометрия.'],
+ act:['Немедленно: положение на боку, исключить выпадение пуповины, тахисистолию; остановить окситоцин','Если ЧСС не восстанавливается или децелерации повторяются — ускорить родоразрешение','Густой меконий + маловодие: риск механической обструкции дыхательных путей — неонатальная бригада с готовностью к ИВЛ','Не классифицировать меконий как «незначимый» — ведение по физиологическим принципам'],
+ gen(sd){const S=sim(sd,40);train(S,90,2400,[180,260],[55,75],[28,45]);irr(S,0,2400);
+  pdec(S,12*60,80,170);vdec(S,20.6*60,30,30);vdec(S,22.1*60,26,24);pdec(S,30.6*60,55,85);
+  S.marks=[M(12,19.4,'Длительная децелерация до ~60 уд/мин ≈ 7 мин','bad'),M(19.5,23,'Восстановление с быстрыми децелерациями и нестабильностью','warn'),M(30.6,35.4,'Повторная необъяснимая длительная децелерация','bad'),M(0,40,'Раздражимость миометрия','warn','u')];
+  return fin(S,s=>(s<1140?141:144)+Math.sin(s/500),()=>2.3)}},
+{id:'cord',name:'Раздражение пуповины, овершуты',ga:'40+0 нед',st:'I период, 7 см',min:40,clock:[14,20],b0:135,proc:3,tact:[1],
+ ctx:'Первородящая, воды окрашены меконием умеренно. Схватки 4 за 10 мин, окситоцин 6 мЕд/мин. t° 37,0 °C.',
+ v:['warn','Повторяющиеся быстрые децелерации с «овершутами»','Компоненты мекония раздражают пуповину: быстрые децелерации и последующие подъёмы ЧСС без вариабельности. Базальная пока стабильна, вариабельность сохранена.'],
+ act:['Уменьшить частоту схваток: снизить/остановить окситоцин','Сменить положение, оценить на выпадение пуповины','Следить за ростом базальной ЧСС и потерей вариабельности — это декомпенсация, тогда ускорить роды','Помнить: у недоношенного спазм пуповины может стать терминальным событием'],
+ gen(sd){const S=sim(sd,40);const C=train(S,40,2400,[140,170],[60,75],[45,65]);const os=[];
+  C.forEach((c,j)=>{if(j){const o=vdec(S,c.t+c.dur*0.35,S.rr(40,65),S.rr(35,55),{os:j%3!==1});if(o)os.push(o)}});
+  for(let t=200;t<2300;t+=S.rr(500,700))S.fm.push(t);
+  S.marks=[M(C[1].t/60,Math.min(40,C[4].t/60+1.4),'Быстрые децелерации: спад <30 с, длительность <60 с','warn'),...os.slice(0,3).map(t=>M(t/60,t/60+1,'Овершут: подъём после децелерации без вариабельности','warn')),M(0,40,'Базальная ~135 стабильна, вариабельность сохранена','ok')];
+  return fin(S,s=>135+Math.sin(s/700),()=>3.0)}},
+{id:'zigzag',name:'ZigZag во втором периоде',ga:'40+1 нед',st:'II период, потуги',min:30,clock:[22,5],b0:140,proc:4,tact:[1,3],
+ ctx:'Первородящая, активные потуги 40 мин, воды густо окрашены меконием, окситоцин 10 мЕд/мин. Головка в узкой части.',
+ v:['bad','ZigZag — вегетативная нестабильность при быстро нарастающей гипоксии','Размах колебаний >25 уд/мин от 2 до 30 мин. При ООМП риск гаспинга и аспирации высок.'],
+ act:['Прекратить активные потуги и окситоцин; при тахисистолии — острый токолиз по протоколу','Если ZigZag сохраняется — немедленно ускорить родоразрешение (оперативные влагалищные роды/КС)','Неонатолог в родзале, готовность к ИВЛ'],
+ gen(sd){const S=sim(sd,30);const C=train(S,30,1800,[110,140],[60,75],[42,58],1);C.forEach(c=>vdec(S,c.t+c.dur*0.3,S.rr(35,55),S.rr(45,68)));
+  const zz=[[6,9],[14,18],[22,27]],inz=m=>zz.some(([a,b])=>m>a&&m<b);
+  S.marks=[...zz.map(([a,b])=>M(a,b,'ZigZag: размах >25 уд/мин','bad')),M(0,30,'Потуги: пики на токограмме, схватки 5 за 10 мин','warn','u')];
+  return fin(S,s=>145,s=>inz(s/60)?9.5:3.0,s=>inz(s/60)?3.8:9,{tone:15,gaps:7})}},
+{id:'subacute',name:'Субострая гипоксия',ga:'39+4 нед',st:'II период, потуги',min:30,clock:[1,15],b0:138,proc:5,tact:[1,3],
+ ctx:'Повторнородящая, второй период 50 мин, активные потуги, воды с меконием. Окситоцин не отключали после первого периода.',
+ v:['bad','Плод больше времени в децелерации, чем на базальной линии','Децелерации >90 с, промежутки <30 с, вариабельность падает. Быстрое падение кислорода провоцирует гаспинг и глубокую аспирацию мекония.'],
+ act:['Сразу прекратить потуги и окситоцин; острый токолиз по протоколу','Если ЧСС и вариабельность не восстанавливаются в ближайшие минуты — ускорить родоразрешение','Не успокаиваться нормальными промежуточными значениями: при ООМП гипоксия повреждает быстрее'],
+ gen(sd){const S=sim(sd,30);let t=40;while(t<1770){const iv=S.rr(100,125),c=ctr(S,t,S.rr(70,82),S.rr(45,60),1);const dur=Math.min(120,iv-S.rr(16,26));vdec(S,t+8,S.rr(48,62),dur,{d1:24,d2:20,vk:0.8});t+=iv}
+  S.marks=[M(4,30,'Децелерации >90 с, между ними <30 с','bad'),M(19,30,'Снижение вариабельности — истощение компенсации','bad'),M(0,30,'Частые схватки с потугами','warn','u')];
+  return fin(S,s=>140+10*ss(s/1500),s=>3.2-1.9*ss((s/60-18)/4),9,{tone:14,gaps:6})}},
+{id:'trap',name:'Ловушка «нормы» 110–160',ga:'40+0 нед',st:'I период, 5 см',min:60,clock:[9,0],b0:120,proc:1,tact:[2],band:1,
+ ctx:'Воды окрашены меконием, «жидкий» — по категориальной классификации КТГ «нормальная», предлагают прерывистую аускультацию. t° 37,6 °C.',
+ v:['bad','Для этого плода 142 уд/мин — тахикардия','Рост с 120 до 142 (+18%) без децелераций, исчезновение цикличности и акцелераций: признаки воспаления, которые популяционная «норма» 110–160 пропускает.'],
+ act:['Не переводить на прерывистую аускультацию: «незначимого» мекония не бывает','Оценить на хориоамнионит, антибиотики по протоколу','Минимизировать гипоксический стресс, планировать ускорение родоразрешения'],
+ gen(sd){const S=sim(sd,60);train(S,60,3600,[170,230],[60,80],[35,50]);
+  for(let t=60;t<9.5*60;t+=S.rr(110,170))acc(S,t,S.rr(25,45),S.rr(15,24));
+  S.marks=[M(0,10,'Активный сон: акцелерации, базальная 120','ok'),M(10,22,'Спокойный сон — цикличность ещё есть','ok'),M(22,60,'Цикличность исчезла, акцелераций нет','bad'),M(40,60,'Базальная 142 (+18%) — «в норме», но это тахикардия для этого плода','bad')];
+  return fin(S,s=>120+22*ss((s/60-14)/36),s=>{const m=s/60;return m<10?3.1:m<22?1.2:2.1})}},
+{id:'sinus',name:'Синусоидальный паттерн',ga:'38+2 нед',st:'I период, 4 см',min:30,clock:[16,45],b0:135,proc:6,tact:[3],
+ ctx:'Поступила со схватками, снижение шевелений накануне, воды с меконием. Анемия плода (фетоматеринская трансфузия) или воспаление?',
+ v:['bad','Синусоидальный паттерн — признак декомпенсации','Гладкие волны 3–5 в минуту, амплитуда 5–15 уд/мин, нет вариабельности и акцелераций.'],
+ act:['Срочно ускорить родоразрешение','Тест Клейхауэра–Бетке у матери, готовность к трансфузии новорождённому','Неонатальная реанимационная бригада'],
+ gen(sd){const S=sim(sd,30);train(S,60,1800,[180,240],[55,70],[28,40]);
+  S.marks=[M(0,30,'Гладкая синусоида 4/мин, амплитуда ~16 уд/мин, нет вариабельности','bad'),M(0,30,'Нет акцелераций и цикличности','bad')];
+  return fin(S,()=>135,()=>0.4,9,{sin:8,per:15,gaps:3,spk:2})}},
+{id:'preterm',name:'Недоношенный плод с ООМП',ga:'31+2 нед',st:'преждевременные роды, 3 см',min:40,clock:[19,30],b0:150,proc:1,tact:[2,3],
+ ctx:'Преждевременное излитие вод, зеленоватые воды. t° 37,8 °C. Кортикостероиды не вводились.',
+ v:['bad','У недоношенного меконий почти всегда инфекционного происхождения','Базальная выше ожидаемой для срока, вариабельность снижена, нет цикличности, раздражимость миометрия.'],
+ act:['Стремиться к ускоренному родоразрешению: при незрелом кишечнике инфекционная причина ООМП крайне вероятна (не забыть о Listeria)','Антибиотики по протоколу; до 32 нед — сульфат магния для нейропротекции','Кортикостероиды допустимы лишь при отсутствии инфекции и нормальной КТГ до 34 нед — здесь это не так'],
+ gen(sd){const S=sim(sd,40);const C=train(S,100,2400,[240,360],[50,70],[25,40]);irr(S,0,2400);if(C[2])ldec(S,C[2],12);if(C[5])ldec(S,C[5],13);
+  S.marks=[M(0,40,'Базальная 160–166 — выше ожидаемой для 31 нед и исходной 150','bad'),M(0,40,'Сниженная вариабельность, нет цикличности','bad'),M(0,40,'Раздражимость миометрия','warn','u')];
+  if(C[2])S.marks.push(M(C[2].t/60,C[2].t/60+3,'Неглубокая «запоздалая» децелерация','warn'));
+  return fin(S,s=>160+6*s/2400,()=>1.5)}}
+];
+
+/* ---------- монитор ---------- */
+const PAL={paper:'#fffaf6',g1:'#f6d3cd',g2:'#eba79e',g3:'#d9776b',lab:'#c25b4f',ink:'#18181a',ok:'#3f6b12',warn:'#a86a00',bad:'#c8231b'};
+const pad=n=>String(n).padStart(2,'0');
+function Mon(root,pre,quiz){
+ const me=this;me.ppm=60;me.marks=!quiz;me.band=false;me.play=false;me.spd=30;me.seed=1;
+ root.innerHTML=`<div class="mbar">
+  <button class="btn pri" id="${pre}-play" aria-label="Воспроизвести запись">▶ Запись</button>
+  <select id="${pre}-spd" aria-label="Скорость воспроизведения"><option value="10">×10</option><option value="30" selected>×30</option><option value="90">×90</option></select>
+  <div class="seg" role="group" aria-label="Скорость бумаги"><button data-p="38" aria-pressed="false">1 см/мин</button><button data-p="60" aria-pressed="true">2</button><button data-p="114" aria-pressed="false">3</button></div>
+  ${quiz?'':`<label><input type="checkbox" id="${pre}-mk" checked>Разметка</label>`}
+  <label><input type="checkbox" id="${pre}-bd">110–160</label>
+  <button class="btn" id="${pre}-new">Новый вариант</button>
+  <span class="read" id="${pre}-rd" aria-live="off"></span></div>
+  <canvas class="cv" id="${pre}-cv" tabindex="0" aria-label="Лента КТГ: перетаскивайте для прокрутки, стрелки на клавиатуре"></canvas>
+  <canvas class="ov" id="${pre}-ov" aria-hidden="true"></canvas>
+  <input type="range" class="pos" id="${pre}-pos" min="0" max="1000" value="0" aria-label="Положение на ленте">
+  <div class="mfoot"><span id="${pre}-inf"></span><span>ЧСС, уд/мин · ТОКО, усл. ед. · ↕ шевеления</span></div>`;
+ const $=id=>document.getElementById(pre+'-'+id);
+ const cv=$('cv'),ov=$('ov'),pos=$('pos'),rd=$('rd'),pl=$('play');
+ me.cv=cv;
+ me.load=(sc,seed)=>{me.sc=sc;me.seed=seed??me.seed;me.d=sc.gen(me.seed*7919+sc.id.length);me.dur=sc.min;me.t0=0;me.now=me.dur;me.stop();
+  me.band=!!sc.band&&!quiz;$('bd').checked=me.band;
+  const c=sc.clock;$('inf').textContent=quiz?`Запись ${sc.min} мин`:`${sc.ga} · ${sc.st} · запись ${sc.min} мин с ${pad(c[0])}:${pad(c[1])}`;me.draw()};
+ const vis=()=>cv.clientWidth/me.ppm;
+ const clamp=()=>{me.t0=Math.max(0,Math.min(me.t0,Math.max(0,me.dur-vis())))};
+ me.go=(m)=>{me.t0=m-vis()*0.2;clamp();me.draw()};
+ me.draw=()=>{if(!me.d)return;clamp();
+  const dpr=Math.min(2,window.devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
+  const top=42,fh=Math.round((H-top-24)*0.6),gap=26,th=H-top-fh-gap-20,uy0=top+fh+gap;
+  const fy=v=>top+(210-v)/160*fh,ty=v=>uy0+(100-v)/100*th,t0=me.t0,X=m=>(m-t0)*me.ppm,t1=t0+W/me.ppm;
+  x.fillStyle=PAL.paper;x.fillRect(0,0,W,H);
+  if(me.band){x.fillStyle='rgba(90,130,40,.10)';x.fillRect(0,fy(160),W,fy(110)-fy(160))}
+  // вертикальная сетка
+  for(let m=Math.floor(t0*2)/2;m<=t1;m+=0.5){const px=Math.round(X(m))+.5,mi=Math.round(m*2);
+   x.strokeStyle=mi%20===0?PAL.g3:mi%2===0?PAL.g2:PAL.g1;x.lineWidth=mi%20===0?1.3:1;
+   x.beginPath();x.moveTo(px,top);x.lineTo(px,top+fh);x.moveTo(px,uy0);x.lineTo(px,uy0+th);x.stroke()}
+  for(let v=50;v<=210;v+=10){const py=Math.round(fy(v))+.5;x.strokeStyle=v%30===0?PAL.g2:PAL.g1;x.lineWidth=1;x.beginPath();x.moveTo(0,py);x.lineTo(W,py);x.stroke()}
+  for(let v=0;v<=100;v+=10){const py=Math.round(ty(v))+.5;x.strokeStyle=v%25===0||v===50?PAL.g2:PAL.g1;x.beginPath();x.moveTo(0,py);x.lineTo(W,py);x.stroke()}
+  x.font='600 11px "Golos Text",sans-serif';x.fillStyle=PAL.lab;
+  const c=me.sc.clock;
+  for(let m=Math.ceil(t0/10)*10;m<=t1;m+=10){const px=X(m)+4;[60,90,120,150,180,210].forEach(v=>x.fillText(v,px,fy(v)+(v===210?11:-2)));[25,50,75].forEach(v=>x.fillText(v,px,ty(v)-2));
+   const tm=c[0]*60+c[1]+m;x.fillText(`${pad(Math.floor(tm/60)%24)}:${pad(tm%60)}`,px,uy0-8)}
+  if(t0<1){x.fillText('ЧСС',6,fy(54));x.fillText('ТОКО',6,uy0+th+14)}
+  // исходная базальная
+  if(me.sc.b0){x.setLineDash([6,5]);x.strokeStyle='rgba(60,90,20,.75)';x.lineWidth=1.4;x.beginPath();x.moveTo(0,fy(me.sc.b0));x.lineTo(W,fy(me.sc.b0));x.stroke();x.setLineDash([]);
+   const lb=`исходно ${me.sc.b0}`,lw=x.measureText(lb).width;x.fillStyle=PAL.paper;x.fillRect(W-lw-12,fy(me.sc.b0)-15,lw+8,13);x.fillStyle='rgba(60,90,20,.95)';x.fillText(lb,W-lw-8,fy(me.sc.b0)-4)}
+  // разметка
+  if(me.marks){me.d.marks.forEach((k,j)=>{const a=Math.max(X(k.a),0),b=Math.min(X(k.b),W);if(b<=0||a>=W)return;const col=PAL[k.k],u=k.p==='u';
+   const y=u?uy0+4:8+(j%3)*12;
+   if(k.b-k.a<16){x.fillStyle=col+'16';x.fillRect(a,u?uy0:top,b-a,u?th:fh)}
+   x.strokeStyle=col;x.lineWidth=3;x.beginPath();x.moveTo(a+2,y);x.lineTo(b-2,y);x.stroke();
+   const lx=Math.max(X(k.a),0)+4,cy=u?y+11:y;x.fillStyle=col;x.beginPath();x.arc(lx+8,cy,8,0,7);x.fill();x.fillStyle='#fff';x.font='700 11px Onest,sans-serif';x.textAlign='center';x.fillText(j+1,lx+8,cy+4);x.textAlign='start'})}
+  // кривые
+  const end=Math.min(me.now,me.dur),i0=Math.max(0,Math.floor(t0*60*HZ)-1),i1=Math.min(me.d.f.length,Math.ceil(Math.min(t1,end)*60*HZ)+1),k=1/(60*HZ);
+  x.lineJoin='round';x.strokeStyle=PAL.ink;x.lineWidth=me.ppm>80?1.4:1.15;x.beginPath();let pen=false;
+  for(let i=i0;i<i1;i++){const v=me.d.f[i];if(isNaN(v)){pen=false;continue}const px=X(i*k),py=fy(Math.max(50,Math.min(210,v)));pen?x.lineTo(px,py):x.moveTo(px,py);pen=true}x.stroke();
+  x.beginPath();for(let i=i0;i<i1;i++){const px=X(i*k),py=ty(me.d.u[i]);i===i0?x.moveTo(px,py):x.lineTo(px,py)}x.stroke();
+  x.fillStyle=PAL.ink;me.d.fm.forEach(s=>{const m=s/60;if(m<t0||m>t1||m>end)return;x.fillRect(X(m)-1,uy0-22,2,9)});
+  if(me.play){const px=X(end);x.strokeStyle=PAL.bad;x.lineWidth=2;x.beginPath();x.moveTo(px,top);x.lineTo(px,uy0+th);x.stroke()}
+  if(me.hx!=null){const m=t0+me.hx/me.ppm,i=Math.round(m*60*HZ);if(i>=0&&i<me.d.f.length&&m<=end){const v=me.d.f[i],u=me.d.u[i];
+   x.strokeStyle='rgba(30,30,30,.45)';x.lineWidth=1;x.beginPath();x.moveTo(me.hx+.5,top);x.lineTo(me.hx+.5,uy0+th);x.stroke();
+   const tm=c[0]*60+c[1]+m;rd.textContent=`${pad(Math.floor(tm/60)%24)}:${pad(Math.floor(tm%60))} · мин ${m.toFixed(1)} · ЧСС ${isNaN(v)?'—':Math.round(v)} · ТОКО ${Math.round(u)}`}}
+  pos.value=Math.round(me.dur>vis()?me.t0/(me.dur-vis())*1000:0);
+  drawOv()};
+ function drawOv(){const dpr=Math.min(2,window.devicePixelRatio||1),W=ov.clientWidth,H=ov.clientHeight;if(!W)return;ov.width=W*dpr;ov.height=H*dpr;const x=ov.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
+  x.fillStyle='#3a3e35';x.fillRect(0,0,W,H);const f=me.d.f,n=f.length,end=Math.min(me.now,me.dur)/me.dur*W;
+  x.fillStyle='#c9d48f';for(let p=0;p<Math.min(W,end);p++){let lo=999,hi=-1;for(let i=Math.floor(p/W*n);i<Math.floor((p+1)/W*n);i++){const v=f[i];if(!isNaN(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}}if(hi>0){const y=v=>4+(190-Math.max(60,Math.min(190,v)))/130*(H-8);x.fillRect(p,y(hi),1,Math.max(1,y(lo)-y(hi)))}}
+  x.strokeStyle='#fff';x.lineWidth=2;x.strokeRect(me.t0/me.dur*W+1,1,Math.min(W,vis()/me.dur*W)-2,H-2)}
+ // взаимодействие
+ let drag=null;
+ cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,t:me.t0,id:e.pointerId}});
+ cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();me.hx=e.clientX-r.left;
+  if(drag){const dx=e.clientX-drag.x;if(Math.abs(dx)>4&&!drag.cap){cv.setPointerCapture(drag.id);drag.cap=1}if(drag.cap){me.t0=drag.t-dx/me.ppm;if(me.play)me.stop()}}me.draw()});
+ cv.addEventListener('pointerup',()=>{drag=null});cv.addEventListener('pointercancel',()=>{drag=null});
+ cv.addEventListener('pointerleave',()=>{me.hx=null;rd.textContent='';me.draw()});
+ cv.addEventListener('wheel',e=>{if(Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.shiftKey){e.preventDefault();me.t0+=(e.deltaX||e.deltaY)/me.ppm;me.draw()}},{passive:false});
+ cv.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();me.t0+=(e.key==='ArrowRight'?1:-1)*vis()*0.25;me.draw()}});
+ ov.addEventListener('click',e=>{const r=ov.getBoundingClientRect();me.t0=(e.clientX-r.left)/r.width*me.dur-vis()/2;me.draw()});
+ pos.addEventListener('input',()=>{me.t0=pos.value/1000*Math.max(0,me.dur-vis());if(me.play)me.stop();me.draw()});
+ root.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{const mid=me.t0+vis()/2;me.ppm=+b.dataset.p;root.querySelectorAll('.seg button').forEach(o=>o.setAttribute('aria-pressed',o===b));me.t0=mid-vis()/2;me.draw()}));
+ if(!quiz)$('mk').addEventListener('change',e=>{me.marks=e.target.checked;me.draw()});
+ $('bd').addEventListener('change',e=>{me.band=e.target.checked;me.draw()});
+ $('spd').addEventListener('change',e=>{me.spd=+e.target.value});
+ $('new').addEventListener('click',()=>{me.load(me.sc,me.seed+1)});
+ let last=0;
+ const tick=ts=>{if(!me.play)return;const dt=last?(ts-last)/1000:0;last=ts;me.now+=dt*me.spd/60;me.t0=me.now-vis()*0.85;if(me.now>=me.dur){me.now=me.dur;me.stop()}me.draw();if(me.play)requestAnimationFrame(tick)};
+ me.stop=()=>{me.play=false;pl.textContent='▶ Запись';pl.setAttribute('aria-label','Воспроизвести запись')};
+ pl.addEventListener('click',()=>{if(me.play){me.stop();me.now=me.dur;me.draw();return}me.play=true;if(me.now>=me.dur)me.now=Math.min(vis()*0.4,me.dur*0.2);last=0;pl.textContent='■ Стоп';pl.setAttribute('aria-label','Остановить запись');requestAnimationFrame(tick)});
+ me.ro=new ResizeObserver(()=>me.draw());me.ro.observe(cv);
+}
+
+/* ---------- вкладка «Ленты» ---------- */
+const KC={ok:'var(--grn)',warn:'var(--amb)',bad:'var(--red)'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const m1=new Mon(document.getElementById('m1'),'k',false);
+const list=document.getElementById('sclist'),card=document.getElementById('scard');
+let cur=0;try{cur=Math.max(0,SC.findIndex(s=>s.id===localStorage.getItem('mec-sc')))}catch(e){}
+list.innerHTML=SC.map((s,i)=>`<button class="chip" data-i="${i}" aria-pressed="false"><span class="dot k-${s.v[0]}"></span>${s.name}<small>${s.ga} · ${s.st}</small></button>`).join('');
+function show(i){cur=i;const s=SC[i];try{localStorage.setItem('mec-sc',s.id)}catch(e){}
+ list.querySelectorAll('.chip').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ m1.load(s,1);{const sh=m1.d.marks.filter(k=>k.b-k.a<16&&k.p!=='u');if(sh.length)m1.go(Math.max(0,Math.min(...sh.map(k=>k.a))-1.5))}
+ card.innerHTML=`<div class="meta">${s.ga} · ${s.st}</div><h3>${s.name}</h3><p class="ctx">${s.ctx}</p>
+ <h3 style="font-size:16px;margin-top:14px">На ленте</h3><ol class="marks">${m1.d.marks.map((k,j)=>`<li style="--c:${KC[k.k]}" data-a="${k.a}" tabindex="0">${esc(k.t)}${k.p==='u'?' (токограмма)':''}</li>`).join('')}</ol>
+ <div class="verd ${s.v[0]}">${s.v[1]}<span>${s.v[2]}</span></div>
+ <h3 style="font-size:16px">Тактика</h3><ul class="act">${s.act.map(a=>`<li>${a}</li>`).join('')}</ul>`;
+ card.querySelectorAll('.marks li').forEach(li=>{const go=()=>m1.go(+li.dataset.a);li.addEventListener('click',go);li.addEventListener('keydown',e=>{if(e.key==='Enter')go()})});
+}
+list.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)show(+b.dataset.i)});
+
+/* ---------- тренажёр ---------- */
+const m2=new Mon(document.getElementById('m2'),'t',true),qc=document.getElementById('qcard');
+let st={ok:0,n:0};try{st=JSON.parse(localStorage.getItem('mec-score'))||st}catch(e){}
+const scN=document.getElementById('sc-n'),upd=()=>{scN.textContent=`${st.ok}/${st.n}`;try{localStorage.setItem('mec-score',JSON.stringify(st))}catch(e){}};
+let qi=-1,ans={p:null,t:null},done=false;
+function newQ(){let j;do{j=Math.floor(Math.random()*SC.length)}while(j===qi&&SC.length>1);qi=j;ans={p:null,t:null};done=false;m2.marks=false;m2.load(SC[j],1+Math.floor(Math.random()*500));renderQ()}
+function renderQ(){const s=SC[qi];
+ const o=(arr,key,right)=>arr.map((t,i)=>{let c='';if(done){if(right.includes(i))c='right';else if(ans[key]===i)c='wrong'}return`<button class="opt ${c}" data-k="${key}" data-i="${i}" aria-pressed="${ans[key]===i}" ${done?'disabled':''}>${t}</button>`}).join('');
+ qc.innerHTML=`<p class="meta">Срок ${s.ga} · ${s.st}. ${s.ctx}</p>
+ <h3>Ведущий процесс</h3><div class="opts">${o(PROC,'p',[s.proc])}</div>
+ <h3>Тактика</h3><div class="opts">${o(TACT,'t',s.tact)}</div>
+ ${done?`<div class="verd ${s.v[0]}">${s.name}: ${s.v[1]}<span>${s.v[2]}</span></div><button class="btn pri" id="q-next">Следующая лента</button>`:`<button class="btn pri" id="q-chk" ${ans.p==null||ans.t==null?'disabled':''}>Проверить</button>`}`;
+ qc.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{ans[b.dataset.k]=+b.dataset.i;renderQ()}));
+ document.getElementById('q-chk')?.addEventListener('click',()=>{done=true;st.n++;if(ans.p===s.proc&&s.tact.includes(ans.t))st.ok++;upd();m2.marks=true;m2.draw();renderQ()});
+ document.getElementById('q-next')?.addEventListener('click',newQ);
+}
+document.getElementById('sc-reset').addEventListener('click',()=>{st={ok:0,n:0};upd()});
+
+/* ---------- алгоритм ---------- */
+const INF_PRE=['Лихорадка у матери','Лейкоцитоз','КТГ: высокая базальная ЧСС','КТГ: нет цикличности и акцелераций','КТГ: сниженная вариабельность','КТГ: «запоздалые» или «неспровоцированные» децелерации'];
+const INF_IN=['Лихорадка у матери, лейкоцитоз','КТГ: базальная неадекватно высока для срока или выросла >10% без предшествующих децелераций','КТГ: нет цикличности и/или акцелераций','КТГ: сниженная вариабельность, ZigZag или синусоидальный паттерн','КТГ: «запоздалые» децелерации','Значимые антенатальные факторы риска'];
+const N={
+ start:{q:'Когда выявлено окрашивание вод меконием?',o:[['До начала родов','pre'],['В родах','in']]},
+ pre:{q:'Есть признаки инфекции?',l:INF_PRE,o:[['Да','preY'],['Нет','preGA']]},
+ preGA:{q:'Срок беременности?',o:[['До 32 нед','pre32'],['32–33+6 нед','pre34'],['34 нед и больше','preT']]},
+ in:{q:'Есть признаки инфекции или декомпенсации?',l:INF_IN,o:[['Да','inY'],['Нет','hol']]},
+ hol:{q:'Комплексная оценка матери и плода: паритет, анте- и интранатальные факторы риска, прогресс родов, выбор женщины.',o:[['Есть доп. факторы риска, признаки инфекции или плохой прогресс','inY'],['Факторов риска нет, роды прогрессируют','cont']]},
+ preY:{e:'bad',r:'Ускорить родоразрешение с учётом ситуации',a:['Антибиотики по протоколу хориоамнионита','Оценка матери: t°, пульс, лейкоциты, СРБ','У недоношенного — неонатальная бригада соответствующего уровня']},
+ pre32:{e:'warn',r:'Кортикостероиды + сульфат магния, затем родоразрешение с учётом ситуации',a:['До 34 нед — антенатальные кортикостероиды для созревания лёгких (при нормальной КТГ, под тщательным наблюдением)','До 32 нед — дополнительно сульфат магния в/в для нейропротекции','В 24–26 нед — индивидуальная тщательная оценка и консультирование','Помнить: у недоношенного меконий чаще инфекционный — регулярная переоценка, Listeria в дифференциальном ряду']},
+ pre34:{e:'warn',r:'Кортикостероиды, затем родоразрешение с учётом ситуации',a:['Антенатальные кортикостероиды при нормальной КТГ и отсутствии инфекции, под тщательным наблюдением','Регулярная переоценка признаков инфекции; появление их — ускорить роды']},
+ preT:{e:'warn',r:'Родоразрешение с учётом ситуации',a:['Индукция/родоразрешение по акушерской ситуации','С началом родов — непрерывная КТГ']},
+ inY:{e:'bad',r:'Ускорить родоразрешение с учётом ситуации',a:['Остановить окситоцин, не допускать активных потуг при ухудшении КТГ','При декомпенсации — КС или оперативные влагалищные роды','Антибиотики по протоколу при признаках инфекции','ФКК и STAN не прогнозируют САМ — не откладывать решение ради них']},
+ cont:{e:'ok',r:'Продолжить роды под непрерывной КТГ с повышенным вниманием',a:['Повторно оценивать признаки инфекции и гипоксии','Сравнивать базальную ЧСС с исходной: рост >10% — тревожный признак','Избегать суперимпозиции гипоксического стресса (нерациональный окситоцин, длительные активные потуги)']}};
+let ap=['start'];
+const tree=document.getElementById('atree'),as=document.getElementById('astep');
+const nd=(id,t,c='')=>`<div class="nd ${c}" data-n="${id}">${t}</div>`;
+tree.innerHTML=`<div class="col"><h3>До родов</h3>${nd('pre','Признаки инфекции?')}<div class="pair">${nd('preY','Да → ускорить роды','end')}${nd('preGA','Нет → срок')}</div>${nd('pre32','До 32 нед: стероиды + магний','end')}${nd('pre34','До 34 нед: стероиды','end')}${nd('preT','≥34 нед: роды по ситуации','end')}</div>
+<div class="col"><h3>В родах</h3>${nd('in','Признаки инфекции / декомпенсации?')}<div class="pair">${nd('inY','Да → ускорить роды','end')}${nd('hol','Нет → комплексная оценка')}</div>${nd('cont','Нет ФР, хороший прогресс → продолжить роды под непрерывной КТГ','end')}</div>`;
+function algo(){const id=ap[ap.length-1],n=N[id];
+ tree.querySelectorAll('.nd').forEach(e=>e.classList.toggle('hit',ap.includes(e.dataset.n)));
+ const path=ap.slice(1).map(p=>`<span>${(N[p].q||N[p].r).split(/[?.]/)[0]}</span>`).join('');
+ if(n.q){as.innerHTML=`<div class="path">${path}</div><div class="q">${n.q}</div>${n.l?`<ul class="qlist">${n.l.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}<div class="opts">${n.o.map(([t,g])=>`<button class="opt" data-g="${g}">${t}</button>`).join('')}</div>${ap.length>1?'<button class="btn" id="a-back">Назад</button>':''}`}
+ else as.innerHTML=`<div class="path">${path}</div><div class="lvl ${n.e}"><b>${n.r}</b></div><ul class="act">${n.a.map(x=>`<li>${x}</li>`).join('')}</ul><p class="note">Во всех ветвях: ООМП — всегда значимо; при выявлении в активной фазе — непрерывная КТГ.</p><div style="display:flex;gap:8px;margin-top:12px"><button class="btn" id="a-back">Назад</button><button class="btn pri" id="a-re">Сначала</button></div>`;
+ as.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>{ap.push(b.dataset.g);algo()}));
+ document.getElementById('a-back')?.addEventListener('click',()=>{ap.pop();algo()});
+ document.getElementById('a-re')?.addEventListener('click',()=>{ap=['start'];algo()});
+}
+
+/* ---------- у постели ---------- */
+const CH=[['Признаки воспаления'],['c-cyc','Нет циклической активности'],['c-acc','Нет акцелераций'],['c-ich','Холестаз беременных (жёлчные кислоты >40 мкмоль/л)'],['c-pre','Длительный безводный промежуток / многократные влагалищные исследования'],
+ ['Гипоксический стресс'],['c-prol','Повторяющиеся длительные децелерации'],['c-sub','Децелерации >90 с с промежутками <30 с'],['c-os','Быстрые децелерации с овершутами'],['c-tach','Тахисистолия (>5 схваток за 10 мин)'],['c-irr','Раздражимость миометрия'],['c-oxy','Идёт инфузия окситоцина'],['c-push','Активные потуги'],['c-thick','Густой меконий / маловодие'],
+ ['Декомпенсация'],['c-low','Сниженная вариабельность (<5 уд/мин)'],['c-zz','ZigZag (размах >25 уд/мин)'],['c-sin','Синусоидальный паттерн'],['c-unst','Нестабильная базальная ЧСС']];
+const bc=document.getElementById('bchecks'),br=document.getElementById('bres');
+bc.innerHTML=CH.map(c=>c.length===1?`<h4>${c[0]}</h4>`:`<label><input type="checkbox" id="${c[0]}">${c[1]}</label>`).join('');
+const FIELDS=['b-ga','b-b0','b-b1','b-t','b-p','b-w',...CH.filter(c=>c.length>1).map(c=>c[0])];
+const el=id=>document.getElementById(id),val=id=>parseFloat(el(id).value),on=id=>el(id).checked;
+try{const sv=JSON.parse(localStorage.getItem('mec-bed')||'null');if(sv)FIELDS.forEach(id=>{if(id in sv){const e=el(id);e.type==='checkbox'?e.checked=sv[id]:e.value=sv[id]}})}catch(e){}
+function bed(){
+ const sv={};FIELDS.forEach(id=>{const e=el(id);sv[id]=e.type==='checkbox'?e.checked:e.value});try{localStorage.setItem('mec-bed',JSON.stringify(sv))}catch(e){}
+ const ga=val('b-ga'),b0=val('b-b0'),b1=val('b-b1'),t=val('b-t'),p=val('b-p'),w=val('b-w');
+ const rise=b0&&b1?(b1-b0)/b0*100:NaN;
+ const inf=[],hyp=[],dec=[];
+ if(rise>10)inf.push(`Базальная +${rise.toFixed(0)}% от исходной`);
+ if(b1>160)inf.push('ЧСС плода >160');
+ if(t>=38)inf.push(`t° ${t.toFixed(1)} °C`);else if(t>=37.5)inf.push(`Субфебрилитет ${t.toFixed(1)} °C`);
+ if(p>100)inf.push(`Пульс матери ${p}`);
+ if(w>15)inf.push(`Лейкоциты ${w}`);
+ if(on('c-cyc'))inf.push('Нет цикличности');if(on('c-acc'))inf.push('Нет акцелераций');if(on('c-ich'))inf.push('Холестаз');if(on('c-pre'))inf.push('Длительный безводный период');
+ [['c-prol','Повторные длительные децелерации'],['c-sub','Субострая гипоксия'],['c-os','Овершуты'],['c-tach','Тахисистолия'],['c-irr','Раздражимость миометрия'],['c-thick','Густой меконий / маловодие']].forEach(([i,l])=>on(i)&&hyp.push(l));
+ [['c-low','Сниженная вариабельность'],['c-zz','ZigZag'],['c-sin','Синусоидальный'],['c-unst','Нестабильная базальная'],['c-prol','Повторные длительные децелерации']].forEach(([i,l])=>on(i)&&dec.push(l));
+ const pre=ga<37,stress=hyp.length||on('c-oxy')||on('c-push');
+ let L='ok',head='Продолжать роды под непрерывной КТГ',sub='Признаков воспаления, гипоксического стресса и декомпенсации не отмечено.';
+ if(inf.length||hyp.length){L='warn';head=inf.length?'Есть признаки воспаления — минимизировать стресс и обследовать':'Гипоксический стресс — устранить причину и переоценить';sub='Состояние пока компенсировано, но при ООМП ухудшение наступает быстрее.'}
+ if(dec.length||(inf.length>=2&&stress)||(pre&&inf.length)){L='bad';head='Ускорить родоразрешение';sub=dec.length?'Признаки декомпенсации на КТГ.':pre&&inf.length?'Недоношенный плод с ООМП и признаками инфекции.':'Воспаление в сочетании с гипоксическим стрессом.'}
+ const A=['Непрерывная КТГ (ООМП в активной фазе родов)'];
+ if(on('c-oxy')&&(inf.length||hyp.length||dec.length))A.push('Остановить окситоцин');
+ if(on('c-push')&&(hyp.length||dec.length))A.push('Прекратить активные потуги');
+ if(on('c-tach'))A.push('Уменьшить схватки: окситоцин, при необходимости острый токолиз по протоколу');
+ if(inf.length)A.push('Оценка инфекции: t°, пульс, лейкоциты, СРБ, посевы; антибиотики по протоколу хориоамнионита','Сравнивать базальную ЧСС с исходной, а не с «нормой» 110–160');
+ if(on('c-thick')||on('c-prol'))A.push('Исключить компрессию и выпадение пуповины, положение на боку');
+ if(L==='bad')A.push('КС или оперативные влагалищные роды в зависимости от акушерской ситуации');
+ if(pre&&ga<34&&!inf.length&&!dec.length&&!hyp.length)A.push('До 34 нед при нормальной КТГ и без инфекции — кортикостероиды под наблюдением');
+ if(pre&&ga<32)A.push('До 32 нед — сульфат магния для нейропротекции');
+ A.push('ФКК/STAN не прогнозируют САМ — решение по клинике и КТГ','Неонатолог в родзале; рутинная санация трахеи не рекомендована');
+ const flags=[...inf.map(f=>`<span class="warn">${f}</span>`),...hyp.map(f=>`<span class="warn">${f}</span>`),...dec.map(f=>`<span class="bad">${f}</span>`)].join('')||'<span>Отметок нет</span>';
+ const txt=`ООМП. Срок ${isNaN(ga)?'—':ga} нед. Базальная ЧСС плода исходно ${isNaN(b0)?'—':b0}, сейчас ${isNaN(b1)?'—':b1}${isNaN(rise)?'':` (${rise>0?'+':''}${rise.toFixed(0)}%)`}. t° ${isNaN(t)?'—':t}, пульс ${isNaN(p)?'—':p}${isNaN(w)?'':`, лейкоциты ${w}`}.\nВоспаление: ${inf.join(', ')||'нет'}.\nГипоксический стресс: ${hyp.join(', ')||'нет'}.\nДекомпенсация: ${dec.join(', ')||'нет'}.\nЗаключение: ${head}.\nПлан: ${A.join('; ')}.`;
+ br.innerHTML=`<div class="lvl ${L}"><b>${head}</b><span>${sub}</span></div>
+ <div class="card"><div class="meta">Рост базальной ЧСС от исходной</div><div style="font:700 34px/1 Onest,sans-serif;color:${rise>10?'var(--red)':'var(--ol2)'}">${isNaN(rise)?'—':(rise>0?'+':'')+rise.toFixed(1)+'%'}</div><p class="note">Порог главы: рост >10% без предшествующих децелераций — признак воспаления.</p>
+ <div class="flags">${flags}</div><h3 style="font-size:16px;margin-top:10px">Действия</h3><ul class="act">${A.map(a=>`<li>${a}</li>`).join('')}</ul>
+ <h3 style="font-size:16px;margin-top:12px">Запись в историю родов</h3><textarea id="b-txt" readonly aria-label="Текст для истории родов"></textarea><button class="btn" id="b-copy" style="margin-top:8px">Копировать</button></div>`;
+ el('b-txt').value=txt;
+ el('b-copy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(txt);e.target.textContent='Скопировано'}catch(_){el('b-txt').select();e.target.textContent='Выделено — скопируйте вручную'}});
+}
+document.getElementById('v-bedside').addEventListener('input',e=>{if(e.target.id!=='b-txt')bed()});
+el('b-clear').addEventListener('click',()=>{FIELDS.forEach(id=>{const e=el(id);if(e.type==='checkbox')e.checked=false;else if(id!=='b-ga'&&id!=='b-b0')e.value=''});bed()});
+
+/* ---------- патофизиология ---------- */
+const CAUSES=[['Созревание','Физиологическое созревание парасимпатической системы и ганглиев кишки: чем больше срок, тем чаще меконий (27–44% переношенных родов).'],['Вагусный ответ','Сдавление головки, особенно в периоде изгнания, усиливает перистальтику через блуждающий нерв.'],['Гипоксия','Ацидоз → катехоламины, перераспределение кровотока; интенсивный вагусный ответ при децелерациях сокращает кишку и расслабляет сфинктер.'],['Холестаз','Жёлчные кислоты >40 мкмоль/л: меконий в 25% доношенных и 18% недоношенных; кислоты повреждают и плаценту.'],['Инфекция','Меконий в 38% доношенных беременностей с инфекцией, у недоношенных с меконием хориоамнионит более чем в 90%. Меконий и причина, и следствие воспаления.'],['Аномалии кишечника','Гастрошизис: открытая кишка в контакте с водами усиливает перистальтику.']];
+document.getElementById('causes').innerHTML=CAUSES.map(([h,t])=>`<div class="card"><h3>${h}</h3><p style="margin:0">${t}</p></div>`).join('');
+const BARS=[['ООМП среди всех родов','5–20%',20,''],['ООМП при переношенной беременности','27–44%',44,''],['САМ среди родов с ООМП','5–11%',11,'r'],['САМ при ООМП и хориоамнионите','30–43%',43,'r'],['Меконий при инфекции в доношенном сроке','до 38%',38,''],['Хориоамнионит у недоношенных с меконием','>90%',90,'r'],['Гипоксическое поражение мозга у недоношенных: ООМП / чистые воды','41% / 10%',41,'r']];
+document.getElementById('bars').innerHTML=BARS.map(([l,v,p,c])=>`<div class="bar"><div>${l}</div><div class="tr"><i class="${c}" style="width:${p}%"></i><em>${v}</em></div></div>`).join('');
+const COMP=[['Вода (70–80%)','Защищает от внешнего давления, поддерживает температуру, участвует в развитии лёгких, ЖКТ, костей и мышц; защищает пуповину от сдавления','Меньше вод → компрессия пуповины, повторяющиеся быстрые децелерации, гипоксия и ацидоз (снижение вариабельности)'],['Эпителий кишечника','Длительный контакт повреждает кожу (шелушение, токсическая эритема)','—'],['Плоский эпителий','Массивная аспирация может вызвать острую гипоксию','Постнатальная асфиксия из-за механической обструкции трахеобронхиального дерева'],['Пушковые волосы (лануго)','Фиксируют смазку на коже, но при аспирации вызывают выраженный спазм лёгочных сосудов','Лёгочный вазоспазм и воспаление: рост базальной ЧСС >10% без предшествующих децелераций'],['Медиаторы воспаления (ИЛ-8, фосфолипаза A2)','Подавляют фагоцитоз, вызывают окислительный взрыв нейтрофилов, способствуют росту бактерий и хориоамниониту','Рост базальной ЧСС для срока или на 10%; потеря вариабельности; децелерации и брадикардия'],['Жёлчные кислоты и соли','Повреждение кожи; изъязвление и спазм сосудов пуповины','Рост базальной ЧСС >10%; острая длительная децелерация/брадикардия при спазме пуповины']];
+document.querySelector('#comp tbody').innerHTML=COMP.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+const SIG=[['Воспаление','Рост базальной ЧСС >10% или выше ожидаемой для срока, нет цикличности, ZigZag или синусоидальный паттерн, раздражимость миометрия — крайне серьёзные признаки при ООМП.'],['Спазм пуповины','Длительная децелерация/брадикардия; раздражение пуповины даёт повторяющиеся быстрые децелерации и овершуты.'],['Густой меконий','Повторяющиеся необъяснимые длительные децелерации в начале родов — подумать о выраженном маловодии даже при целом пузыре.'],['Сам меконий','Не меняет КТГ напрямую: изменения опосредованы хориоамнионитом и/или спазмом пуповины.']];
+document.getElementById('ctgsig').innerHTML=SIG.map(([h,t])=>`<div class="card"><h3>${h}</h3><p style="margin:0">${t}</p></div>`).join('');
+document.getElementById('pearls').innerHTML=['Меконий в срок может быть физиологичен, но рядом с плодом он грозит хориоамнионитом и САМ.','Анализировать КТГ на текущий хориоамнионит и суперимпозицию гипоксического стресса.','При декомпенсации на КТГ — незамедлительно ускорить родоразрешение.','Одинаковое количество мекония выглядит «жиже» при многоводии (диабет) и «гуще» при маловодии (ЗРП) — опасность одна.','Физиологическая интерпретация КТГ помогает распознать тип гипоксии и воспаление.'].map(x=>`<li>${x}</li>`).join('');
+document.getElementById('pitfalls').innerHTML=['Слепое следование категориям «норма / подозрительная / патологическая» пропускает гипоксию и хориоамнионит.','Популяционная норма 110–160: пропуск роста 120 → 140 у доношенного плода.','Деление ООМП на «значимое» и «незначимое» и прерывистая аускультация при «незначимом».','Непонимание значения ZigZag и ложное успокоение нормальной ФКК — путь к САМ.'].map(x=>`<li>${x}</li>`).join('');
+
+/* ---------- доказательства ---------- */
+const EV=[['Амниоинфузия для разведения мекония','no','Не рекомендована рутинно','Cochrane (13 РКИ, 4143 женщины): в условиях стандартного мониторинга не снижает САМ, перинатальную смертность и тяжёлую заболеваемость; польза показана только при ограниченных возможностях наблюдения. ACOG не рекомендует амниоинфузию для разведения мекония (её можно рассматривать при повторяющихся вариабельных децелерациях).'],
+['Антибиотики матери в родах при ООМП','mid','По показаниям и протоколу','Cochrane (2 РКИ, 362 женщины, ампициллин/сульбактам): хориоамнионит реже (ОР 0,36; 95% ДИ 0,21–0,62), но без снижения неонатального сепсиса, эндометрита и госпитализаций в ОРИТН. Доказательства низкого–умеренного качества.'],
+['Санация ротоглотки до рождения плечиков','no','Не рекомендована','Рутинная интранатальная санация не снижает частоту САМ; в руководствах её больше нет.'],
+['Интубация и санация трахеи у «неактивного» новорождённого','no','Не рекомендована рутинно','Cochrane 2021 и метаанализ ILCOR 2020 (4 РКИ, 581 новорождённый): нет разницы по САМ (ОР 1,00) и смертности. Приоритет — начать ИВЛ маской в первую минуту; санация — только при обструкции дыхательных путей.'],
+['Антибиотики новорождённому без симптомов','no','Нет доказательств пользы','Cochrane 2017 (4 РКИ, 695 детей): антибиотики не снижали риск сепсиса ни при САМ, ни у бессимптомных детей; качество доказательств низкое.'],
+['ФКК / ST-анализ (STAN) при ООМП','no','Не прогнозируют САМ','Глава 13: могут давать ложноположительные результаты из-за кислого содержимого мекония и ложно успокаивать.'],
+['Непрерывная КТГ при ООМП в активной фазе','yes','Рекомендована','Глава 13 и большинство руководств; прерывистая аускультация не выявит признаки нейровоспаления.']];
+document.getElementById('ev').innerHTML=EV.map(([h,c,t,d])=>`<div class="card"><div><h3>${h}</h3><span class="tag ${c}">${t}</span></div><p style="margin:0">${d}</p></div>`).join('');
+const NB=[['Активный ребёнок','Хороший тонус, дышит или кричит: обычный уход, контакт кожа-к-коже, отсроченное пережатие пуповины. Санация не нужна.'],['«Неактивный» ребёнок','Начальные шаги и ИВЛ маской в первую минуту — без рутинной ларингоскопии и санации трахеи.'],['Обструкция','Нет экскурсии грудной клетки при правильной ИВЛ: проверить маску и положение, затем санировать рот/нос, при необходимости — интубация и санация через трубку.'],['Наблюдение','Риск САМ, лёгочной гипертензии и раннего сепсиса (особенно при хориоамнионите): мониторинг дыхания и сатурации, оценка инфекции по протоколу.']];
+document.getElementById('nb').innerHTML=NB.map(([h,t])=>`<div class="card"><h3>${h}</h3><p style="margin:0">${t}</p></div>`).join('');
+
+/* ---------- источники ---------- */
+const SRC=[['Bolten M, Gunaratne SA, Chandraharan E. Глава 13. Меконий: почему он опасен? (исходный материал приложения)',''],
+['Gallo DM, Romero R, Bosco M, et al. Meconium-stained amniotic fluid. Am J Obstet Gynecol. 2023;228(5S):S1158–78.','10.1016/j.ajog.2022.11.1283'],
+['Chandraharan E, Pereira S, Ghi T, et al. International expert consensus statement on physiological interpretation of CTG: first revision (2024). Eur J Obstet Gynecol Reprod Biol. 2024;302:346–55.','10.1016/j.ejogrb.2024.09.034'],
+['Hofmeyr GJ, Xu H. Amnioinfusion for meconium-stained liquor in labour. Cochrane Database Syst Rev. 2010;CD000014.','10.1002/14651858.CD000014.pub3'],
+['Siriwachirachai T, et al. Antibiotics for meconium-stained amniotic fluid in labour. Cochrane Database Syst Rev. 2014;CD007772.','10.1002/14651858.CD007772.pub3'],
+['Nangia S, Thukral A, et al. Tracheal suction at birth in non-vigorous neonates born through MSAF. Cochrane Database Syst Rev. 2021;CD012671.','10.1002/14651858.CD012671.pub2'],
+['Trevisanuto D, Strand ML, et al. Tracheal suctioning of meconium at birth for non-vigorous infants (ILCOR). Resuscitation. 2020;149:117–26.','10.1016/j.resuscitation.2020.01.038'],
+['Kelly LE, Shivananda S, et al. Antibiotics for neonates born through MSAF. Cochrane Database Syst Rev. 2017;CD006183.','10.1002/14651858.CD006183.pub2'],
+['Dini G, Ceccarelli S, Celi F. Meconium aspiration syndrome: from pathophysiology to treatment. Ann Med Surg. 2024.','10.1097/MS9.0000000000001835'],
+['Perrotin F, Boivin L, Brisson C. From pattern recognition to pathophysiology… narrative review and position paper. J Gynecol Obstet Hum Reprod. 2026.','10.1016/j.jogoh.2026.103326'],
+['Ugwumadu A, et al. PHYSGUIDE study protocol: physiology-based vs guideline-based CTG interpretation. BMJ Open. 2026.','10.1136/bmjopen-2026-126867'],
+['ACOG Committee Opinion No. 689. Delivery of a newborn with meconium-stained amniotic fluid. Obstet Gynecol. 2017;129:e33–4.',''],
+['Bolten M, Chandraharan E. The significance of «non-significant» meconium. J Adv Med Med Res. 2019;30(5).',''],
+['Eidelman AI, et al. The effect of meconium staining of amniotic fluid on the growth of E. coli and group B streptococcus. J Perinatol. 2002;22(6):467–71.','']];
+document.getElementById('src').innerHTML=SRC.map(([t,d])=>`<li>${t}${d?` <a href="https://doi.org/${d}">doi:${d}</a>`:''}</li>`).join('');
+
+/* ---------- маршрутизация ---------- */
+const VIEWS=['ktg','trainer','algo','bedside','patho','newborn','sources'];
+let started={};
+function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'ktg';
+ VIEWS.forEach(x=>document.getElementById('v-'+x).classList.toggle('on',x===v));
+ document.querySelectorAll('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v)||a.removeAttribute('aria-current'));
+ document.querySelectorAll('#nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page')});
+ if(v==='trainer'&&!started.t){started.t=1;newQ()}
+ if(v==='ktg')m1.draw();if(v==='trainer')m2.draw();
+}
+addEventListener('hashchange',route);
+show(cur);algo();bed();upd();route();
+}
+</script>
+</body>
+</html>
