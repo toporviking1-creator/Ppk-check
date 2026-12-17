@@ -97,7 +97,7 @@ button.act:active{transform:translateY(1px)}
 .drug:first-child{border-top:0}
 .drug .nm{font:700 17px "Inter Tight",sans-serif}
 .drug .ds{font:700 26px/1.1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
-.drug .q{text-align:right;color:var(--dim);font-size:13.5px;white-space:nowrap}
+.drug .q{text-align:right;color:var(--dim);font:500 13.5px Inter,sans-serif;white-space:nowrap;margin-top:2px}
 .drug .how{grid-column:1/-1;color:var(--dim);font-size:14.5px}
 .drug .why{grid-column:1/-1;font-size:13.5px;color:var(--teal);font-weight:600}
 .drug .give{grid-column:1/-1;justify-self:start}
@@ -642,7 +642,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const num=v=>{const x=parseFloat(String(v).replace(',','.'));return isNaN(x)?null:x};
 const fmt=(x,d=1)=>x==null?'—':(+x.toFixed(d)).toString().replace('.',',');
 const get=p=>p.split('.').reduce((o,k)=>o?.[k],S);
-const set=(p,v)=>{const a=p.split('.');let o=S;a.slice(0,-1).forEach(k=>o=o[k]);o[a.at(-1)]=v};
+const set=(p,v)=>{const a=p.split('.');let o=S;a.slice(0,-1).forEach(k=>o=o[k]);o[a[a.length-1]]=v};
 const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 const dur=ms=>{const neg=ms<0;ms=Math.abs(ms);const m=Math.round(ms/60000),h=Math.floor(m/60);return (neg?'−':'')+(h?h+' ч ':'')+(m%60)+' мин'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -747,8 +747,8 @@ function renderAbx(){
   let h='';
   if(c.allergy&&!s.al)h+='<div class="note red"><div class="t">Аллергия на β-лактамы</div>Выбрана схема с β-лактамом. Переключитесь на схему при аллергии.</div>';
   h+=ds.map((d,i)=>'<div class="drug">'+(i?'<div class="plus" style="grid-column:1/-1">'+(d.id==='met1'?'ПРИ КЕСАРЕВОМ ДОПОЛНИТЕЛЬНО':'ПЛЮС')+'</div>':'')+
-    '<div class="nm">'+d.nm+d.b.map(badge).join('')+'</div><div class="ds">'+d.ds+'</div>'+
-    '<div class="how">'+d.how+'</div><div class="q">'+qtxt(d.q)+'</div>'+
+    '<div class="nm">'+d.nm+d.b.map(badge).join('')+'</div><div class="ds">'+d.ds+'<div class="q">'+qtxt(d.q)+'</div></div>'+
+    '<div class="how">'+d.how+'</div>'+
     (d.why?'<div class="why">'+d.why+'</div>':'')+
     '<button class="act sm give" data-give="'+d.id+'">Введено</button></div>').join('');
   if(s.cs&&!c.cs)h+='<p class="small" style="margin-top:8px">При кесаревом сечении к этой схеме добавляется метронидазол 500 мг в/в однократно — отметьте «Кесарево» на вкладке «Диагноз».</p>';
@@ -784,7 +784,7 @@ function renderLog(){
   // КС на фоне терапии
   let h='';
   if(c.cs&&!S.tDel){
-    const bl=S.log.filter(e=>['amp','cef','cli','van'].includes(e.id)).at(-1);
+    const bl=S.log.filter(e=>['amp','cef','cli','van'].includes(e.id)).slice(-1)[0];
     h='<div class="note '+(bl&&now-bl.t>2*36e5?'red':'teal')+'"><div class="t">Кесарево на фоне антибиотиков</div>'+
       (bl?'Последняя доза '+esc(bl.nm)+' в '+hm(bl.t)+', прошло '+dur(now-bl.t)+'. '+(now-bl.t>2*36e5?'<b>Больше 2 ч — внеочередная доза того же препарата за 30–60 мин до разреза.</b>':'Отдельная профилактика не нужна; очередная доза — за 30–60 мин до разреза.'):'Введений основного препарата нет в журнале.')+
       (SCH[curScheme()].cs?' Плюс метронидазол 500 мг однократно.':'')+'</div>';
@@ -925,23 +925,25 @@ $('reset').onclick=()=>{const b=$('reset');if(!armed){armed=1;b.textContent='Т�
 /* ── вкладки ── */
 const TABS=[...document.querySelectorAll('.tab')].map(t=>t.dataset.t);
 function go(t,push=true){if(!TABS.includes(t))t='dx';
-  document.querySelectorAll('.tab').forEach(x=>{x.classList.toggle('on',x.dataset.t===t);if(x.dataset.t===t)x.scrollIntoView({inline:'center',block:'nearest'})});
+  document.querySelectorAll('.tab').forEach(x=>{x.classList.toggle('on',x.dataset.t===t);if(x.dataset.t===t)try{x.parentNode.scrollLeft=x.offsetLeft-60}catch(e){}});
   document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('on',s.id===t));
-  if(push&&location.hash!=='#'+t)history.replaceState(null,'','#'+t);
-  window.scrollTo({top:0});}
+  if(push)try{if(location.hash!=='#'+t)history.replaceState(null,'','#'+t)}catch(e){}
+  try{window.scrollTo(0,0)}catch(e){}}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>go(b.dataset.t));
-addEventListener('hashchange',()=>go(location.hash.slice(1),false));
+const hash=()=>{try{return location.hash.slice(1)}catch(e){return ''}};
+addEventListener('hashchange',()=>go(hash(),false));
 
 /* ── старт ── */
 function start(d){
   let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   const src=d&&d.pt?d:saved;
   if(src){const b=blank();S=Object.assign(b,src,{pt:{...b.pt,...src.pt},dx:{...b.dx,...src.dx},miac:{...b.miac,...src.miac},rec:{...b.rec,...src.rec}})}
-  fill();upd();go(location.hash.slice(1),false);
+  fill();upd();go(hash(),false);
   setInterval(()=>{renderTime();renderLog()},20000);
 }
-window.claude?.hot?.snapshot?.(()=>S);
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+let H=null;try{H=window.claude&&window.claude.hot||null}catch(e){}
+try{H&&H.snapshot&&H.snapshot(()=>S)}catch(e){}
+if(H&&H.ready)H.ready(start);else start(H&&H.data||{});
 }
 </script>
 </body>
