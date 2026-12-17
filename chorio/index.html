@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Хориоамнионит — рабочее место</title>
+<meta name="claude:search" content="Рабочее место врача-акушера при хориоамнионите: критерии диагноза, расчёт доз антибиотиков на массу и ИМТ, журнал введений с таймерами следующей дозы, Chorio Duck Score, шкала риска MIAC и черновик записи в историю. Тёмная и светлая тема, карточки и вкладки, как у клинического калькулятора.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#eef1f3,#111417);--sf:light-dark(#fff,#191e22);--sf2:light-dark(#f3f5f7,#21272c);
+  --line:light-dark(#d5dbe0,#2e363c);--ink:light-dark(#121417,#e9ecee);--dim:light-dark(#4f5a63,#a3adb4);--faint:light-dark(#77828b,#76818a);
+  --ha:light-dark(#9b1b30,#6e1424);--haInk:#fff;
+  --red:light-dark(#d0261b,#ff6a5c);--amber:light-dark(#a35f00,#e6a63a);--ok:light-dark(#18744f,#45b98a);--teal:light-dark(#1f6274,#5fb4c8);
+  --redBg:light-dark(#fdecea,#3a1b19);--amberBg:light-dark(#fdf3e2,#33281a);--okBg:light-dark(#e7f4ee,#16302a);--tealBg:light-dark(#e6f0f3,#172a30);
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{scroll-padding-top:120px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip;padding-bottom:40px}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;margin:0;line-height:1.15}
+h2{font-size:21px;margin-bottom:6px}h3{font-size:16px;margin:16px 0 6px}h3:first-child{margin-top:0}
+p{margin:0 0 10px}ul,ol{margin:0 0 10px;padding-left:20px}li{margin-bottom:5px}
+small,.small{display:block;color:var(--faint);font-size:13px;line-height:1.5}
+hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+.n{font-variant-numeric:tabular-nums}
+
+/* шапка */
+header{background:var(--ha);color:var(--haInk)}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;padding-top:22px;padding-bottom:18px}
+header h1{font-size:clamp(32px,6vw,46px);line-height:1.05}
+header .sub{opacity:.85;font-size:14px;margin-top:6px}
+#clock{display:flex;gap:8px;flex-wrap:wrap}
+.cd{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);border-radius:10px;padding:8px 12px;min-width:150px}
+.cd b{display:block;font:700 22px/1.1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.cd span{font-size:12.5px;opacity:.85}
+.cd.late{background:#fff;color:#9b1b30}
+
+/* вкладки */
+#rail{position:sticky;top:0;z-index:30;background:var(--sf);border-bottom:1px solid var(--line)}
+#rail .in{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;max-width:1000px;margin:0 auto;scrollbar-width:none}
+#rail .in::-webkit-scrollbar{display:none}
+.tab{flex:none;min-height:40px;background:transparent;border:1px solid var(--line);color:var(--dim);padding:8px 14px;border-radius:999px;font:600 14px Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.tab.on{background:var(--ha);border-color:var(--ha);color:#fff}
+#ptbar{max-width:1000px;margin:0 auto;padding:0 16px 8px;font-size:13px;color:var(--dim)}
+#ptbar b{color:var(--ink)}
+#ptbar .flag{color:var(--red);font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible,label.opt:focus-within{outline:3px solid var(--teal);outline-offset:2px}
+
+main{padding-top:16px}
+section{display:none}section.on{display:block}
+.card{background:var(--sf);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+.lead{color:var(--dim);font-size:15px}
+.cols{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start}
+
+/* поля */
+.fields{display:grid;gap:0 18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.f{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.f label{flex:1;font-size:15px}
+.f .u{color:var(--faint);font-size:13px;width:52px}
+input[type=number],input[type=time],select{width:96px;min-height:44px;background:var(--sf2);border:1px solid var(--line);border-radius:9px;color:var(--ink);padding:8px 10px;font:600 16px Inter,sans-serif;text-align:right;font-variant-numeric:tabular-nums}
+input[type=time]{width:132px;text-align:left}
+.chk{display:flex;align-items:flex-start;gap:10px;padding:10px 0;cursor:pointer;font-size:15px;border-bottom:1px solid var(--line)}
+.chk:last-child{border-bottom:0}
+.chk input{width:22px;height:22px;margin:0;accent-color:var(--ha);flex:none}
+.chk .pt{margin-left:auto;font-weight:700;color:var(--faint);white-space:nowrap}
+
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{min-height:44px;background:var(--sf2);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 14px;font:600 14px Inter,sans-serif;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--sf);border-color:var(--ink)}
+
+button.act{min-height:46px;background:var(--ha);color:#fff;border:0;border-radius:10px;padding:10px 16px;font:700 15px Inter,sans-serif;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.sm{min-height:40px;padding:6px 12px;font-size:14px}
+button.act:active{transform:translateY(1px)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+/* вердикт */
+.v{border-radius:12px;padding:14px;margin-top:14px;border:1px solid}
+.v-yes{background:var(--redBg);border-color:var(--red)}.v-warn{background:var(--amberBg);border-color:var(--amber)}.v-no{background:var(--okBg);border-color:var(--ok)}
+.v-t{font:700 17px/1.3 "Inter Tight",sans-serif;margin-bottom:6px}
+.v-yes .v-t{color:var(--red)}.v-warn .v-t{color:var(--amber)}.v-no .v-t{color:var(--ok)}
+.crit{display:flex;gap:8px;font-size:14.5px;padding:3px 0;color:var(--dim)}
+.crit b{color:var(--ink);font-weight:600}
+.mk{width:16px;flex:none;font-weight:700}.hit{color:var(--red)}.miss{color:var(--faint)}
+
+/* схемы */
+.schemes{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));margin:12px 0 4px}
+.sch{text-align:left;min-height:64px;background:var(--sf2);border:2px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;color:var(--ink);font:500 14px/1.35 Inter,sans-serif}
+.sch b{display:block;font:700 15px "Inter Tight",sans-serif;margin-bottom:2px}
+.sch .k{font-size:12.5px;font-weight:700;color:var(--ok)}.sch.al .k{color:var(--amber)}
+.sch.on{border-color:var(--ha);background:var(--sf)}
+.sch.rec::after{content:"рекомендуется для этой пациентки";display:block;font-size:12px;color:var(--teal);font-weight:600;margin-top:4px}
+.drug{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:14px 0;border-top:1px solid var(--line)}
+.drug:first-child{border-top:0}
+.drug .nm{font:700 17px "Inter Tight",sans-serif}
+.drug .ds{font:700 26px/1.1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.drug .q{text-align:right;color:var(--dim);font-size:13.5px;white-space:nowrap}
+.drug .how{grid-column:1/-1;color:var(--dim);font-size:14.5px}
+.drug .why{grid-column:1/-1;font-size:13.5px;color:var(--teal);font-weight:600}
+.drug .give{grid-column:1/-1;justify-self:start}
+.plus{font-size:13px;font-weight:700;color:var(--faint);letter-spacing:.02em}
+.bd{display:inline-block;font:700 11.5px/1 Inter,sans-serif;border-radius:5px;padding:3px 6px;margin-left:6px;vertical-align:3px}
+.b2{border:1.5px solid currentColor;color:var(--ink)}.bvk{background:#a3162d;color:#fff}.boff{background:var(--ink);color:var(--sf)}
+.lvl{display:inline-block;background:var(--sf2);border:1px solid var(--line);border-radius:6px;padding:1px 7px;font:600 12px Inter,sans-serif;color:var(--dim);margin-left:4px}
+.lvl.a{color:var(--ok);border-color:var(--ok)}
+
+.note{border-radius:12px;padding:12px 14px;margin-top:12px;font-size:14.5px;line-height:1.5;border:1px solid var(--line);background:var(--sf2)}
+.note .t{font:700 13px Inter,sans-serif;margin-bottom:5px;color:var(--dim)}
+.note.red{background:var(--redBg);border-color:var(--red)}.note.red .t{color:var(--red)}
+.note.amb{background:var(--amberBg);border-color:var(--amber)}.note.amb .t{color:var(--amber)}
+.note.teal{background:var(--tealBg);border-color:var(--teal)}.note.teal .t{color:var(--teal)}
+.note ul{margin:0}
+
+/* таймеры */
+.tm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.tm:first-child{border-top:0}
+.tm .nm{font-weight:700}
+.tm .left{font:700 22px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;text-align:right}
+.tm .meta{color:var(--dim);font-size:13.5px}
+.tm.due .left{color:var(--red)}.tm.soon .left{color:var(--amber)}
+.track{grid-column:1/-1;height:6px;background:var(--sf2);border-radius:4px;overflow:hidden;margin-top:6px}
+.track i{display:block;height:100%;background:var(--teal)}
+.tm.due .track i{background:var(--red)}.tm.soon .track i{background:var(--amber)}
+.logrow{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14.5px}
+.logrow .tt{font-weight:700;font-variant-numeric:tabular-nums;width:92px;flex:none}
+.logrow .x{margin-left:auto;background:none;border:0;color:var(--faint);font-size:20px;cursor:pointer;min-width:44px;min-height:40px}
+
+/* шкалы */
+.param{border-top:1px solid var(--line);padding:14px 0}
+.param:first-child{border-top:0}
+.pn{font-weight:700;font-size:15px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px}
+.pn .pts{color:var(--faint);white-space:nowrap}
+.opts{display:grid;gap:6px}
+.opt{display:flex;gap:10px;align-items:flex-start;background:var(--sf2);border:1.5px solid transparent;border-radius:10px;padding:10px 12px;cursor:pointer;font-size:14px;line-height:1.4;color:var(--dim);min-height:44px}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt.sel{color:var(--ink);border-color:var(--ha)}
+.opt .k{font-weight:700;color:var(--faint);flex:0 0 14px}.opt.sel .k{color:var(--ha)}
+.meter{position:sticky;bottom:10px;z-index:20;background:var(--sf);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+.mtop{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:9px}
+.score{font:700 34px/1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.score span{font-size:16px;color:var(--faint)}
+.bar{height:10px;background:var(--sf2);border-radius:5px;position:relative;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .25s}
+.bar .th{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.55}
+.mmsg{font-size:14.5px;margin-top:9px}
+
+/* таблицы */
+table{width:100%;border-collapse:collapse;font-size:14.5px;margin-bottom:10px}
+th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--faint);font-size:12.5px;font-weight:600}
+td.r{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.trio{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));margin:10px 0}
+.trio>div{border-radius:10px;padding:12px;font-size:14.5px;border-top:4px solid}
+.trio .c1{background:var(--okBg);border-color:var(--ok)}.trio .c2{background:var(--tealBg);border-color:var(--teal)}.trio .c3{background:var(--amberBg);border-color:var(--amber)}
+.trio .h{font-size:12.5px;font-weight:700;margin-bottom:6px}
+.trio .c1 .h{color:var(--ok)}.trio .c2 .h{color:var(--teal)}.trio .c3 .h{color:var(--amber)}
+.trio p{margin:0 0 8px}.trio p:last-child{margin:0}
+.when{display:inline-block;background:var(--sf2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;color:var(--dim);margin:2px 0 6px}
+.basis{font-size:13px;color:var(--faint);margin-top:8px}
+.steps{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+.steps>div{background:var(--sf2);border-radius:10px;padding:12px;font-size:14.5px}
+.steps .h{font:700 14px "Inter Tight",sans-serif;color:var(--ha);margin-bottom:6px}
+:root[data-theme=dark] .steps .h{color:#ff8197}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .steps .h{color:#ff8197}}
+.tier{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.tier>div{border-radius:10px;padding:12px;border:2px solid var(--line);font-size:14.5px;opacity:.6}
+.tier>div.on{opacity:1}
+.tier .t0.on{border-color:var(--ok);background:var(--okBg)}.tier .t1.on{border-color:var(--amber);background:var(--amberBg)}.tier .t2.on{border-color:var(--red);background:var(--redBg)}
+.tier .h{font:700 15px "Inter Tight",sans-serif;margin-bottom:6px}
+
+pre.rec{background:var(--sf2);border:1px solid var(--line);border-radius:12px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace;margin:0;max-height:70vh;overflow:auto}
+.src{color:var(--faint);font-size:13px;line-height:1.55;margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+@media(max-width:600px){.card{padding:14px}.drug .ds{font-size:22px}table{font-size:13.5px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header><div class="wrap">
+  <div>
+    <h1>Хориоамнионит</h1>
+    <div class="sub">O41.1 · КР 776 (2023) · антибиотики по МР ДЗМ 2026 · всё считается на месте</div>
+  </div>
+  <div id="clock"></div>
+</div></header>
+
+<nav id="rail">
+  <div class="in">
+    <button class="tab" data-t="dx">Диагноз</button>
+    <button class="tab" data-t="abx">Антибиотики</button>
+    <button class="tab" data-t="log">Введения</button>
+    <button class="tab" data-t="duck">Duck Score</button>
+    <button class="tab" data-t="tac">Тактика</button>
+    <button class="tab" data-t="grey">Серая зона</button>
+    <button class="tab" data-t="other">ПРПО · СГБ · КС</button>
+    <button class="tab" data-t="mon">Мониторинг</button>
+    <button class="tab" data-t="rec">Запись</button>
+  </div>
+  <div id="ptbar"></div>
+</nav>
+
+<main class="wrap">
+
+<!-- ═══ ДИАГНОЗ ═══ -->
+<section id="dx">
+  <div class="cols">
+    <div class="card">
+      <h2>Пациентка</h2>
+      <p class="lead">Эти данные используются на всех вкладках: в дозах, шкалах и записи.</p>
+      <div class="fields">
+        <div class="f"><label for="p_wt">Масса тела сейчас</label><input type="number" id="p_wt" data-k="pt.wt" inputmode="decimal" placeholder="—"><span class="u">кг</span></div>
+        <div class="f"><label for="p_ht">Рост</label><input type="number" id="p_ht" data-k="pt.ht" inputmode="decimal" placeholder="—"><span class="u">см</span></div>
+        <div class="f"><label for="p_pre">Масса до беременности</label><input type="number" id="p_pre" data-k="pt.pre" inputmode="decimal" placeholder="—"><span class="u">кг</span></div>
+        <div class="f"><label for="p_gw">Срок беременности</label><input type="number" id="p_gw" data-k="pt.gw" inputmode="numeric" placeholder="нед" style="width:70px"><input type="number" id="p_gd" data-k="pt.gd" inputmode="numeric" placeholder="дн" style="width:62px"></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="p_all" data-k="pt.allergy"><span>Аллергия на β-лактамы</span></label>
+      <label class="chk"><input type="checkbox" id="p_arc" data-k="pt.arc"><span>Увеличенный почечный клиренс <small>доза β-лактама ×2</small></span></label>
+      <label class="chk"><input type="checkbox" id="p_ren" data-k="pt.renal"><span>Сниженная функция почек <small>дозы по МР — для нормальной функции; коррекция по инструкции (ОХЛП)</small></span></label>
+      <label class="chk"><input type="checkbox" id="p_sev" data-k="pt.severe"><span>Тяжёлое течение / признаки сепсиса</span></label>
+      <h3>Родоразрешение</h3>
+      <div class="seg" id="routeSeg">
+        <button data-r="">Ещё не было</button><button data-r="vag">Через ЕРП</button><button data-r="cs">Кесарево</button>
+      </div>
+      <div id="bmiOut"></div>
+    </div>
+
+    <div class="card">
+      <h2>Клинический диагноз</h2>
+      <p class="lead">Фебрильная лихорадка <b>плюс два</b> признака из четырёх.</p>
+      <div class="f"><label for="d_t">Температура тела</label><input type="number" id="d_t" data-k="dx.t" step="0.1" inputmode="decimal" placeholder="—"><span class="u">°C</span></div>
+      <div class="f"><label for="d_mhr">ЧСС матери</label><input type="number" id="d_mhr" data-k="dx.mhr" inputmode="numeric" placeholder="—"><span class="u">/мин</span></div>
+      <div class="f"><label for="d_fhr">ЧСС плода, базальная</label><input type="number" id="d_fhr" data-k="dx.fhr" inputmode="numeric" placeholder="—"><span class="u">/мин</span></div>
+      <div class="f"><label for="d_wbc">Лейкоциты</label><input type="number" id="d_wbc" data-k="dx.wbc" step="0.1" inputmode="decimal" placeholder="—"><span class="u">×10⁹/л</span></div>
+      <div class="f"><label for="d_crp">С-реактивный белок</label><input type="number" id="d_crp" data-k="dx.crp" step="0.1" inputmode="decimal" placeholder="—"><span class="u">мг/л</span></div>
+      <label class="chk"><input type="checkbox" id="d_dis" data-k="dx.disch"><span>Гноевидные или гноевидно-сукровичные выделения из влагалища</span></label>
+      <label class="chk"><input type="checkbox" id="d_gks" data-k="dx.gks"><span>Получает кортикостероиды — лейкоцитоз как критерий не учитывается</span></label>
+      <div id="dxOut"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Хронометраж</h2>
+    <p class="lead">Отметьте время — в шапке появится обратный отсчёт: родоразрешение в течение 24 ч от диагноза, отмена антибиотиков после родов.</p>
+    <div class="fields">
+      <div class="f"><label for="t_dx">Диагноз поставлен</label><input type="time" id="t_dx"><button class="act sm" data-now="tDx">Сейчас</button></div>
+      <div class="f"><label for="t_del">Родоразрешение</label><input type="time" id="t_del"><button class="act sm" data-now="tDel">Сейчас</button></div>
+    </div>
+    <div id="timeOut"></div>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <h3>Верификация диагноза</h3>
+      <ul>
+        <li>Патологоанатомическое исследование последа — воспаление в оболочках и плаценте <span class="lvl a">A / 2</span></li>
+        <li>Посев отделяемого половых путей и/или околоплодных вод: патогены или УПМ &gt;10⁵ КОЕ/мл. Однократно, независимо от подтекания вод <span class="lvl a">A / 2</span></li>
+      </ul>
+      <small>Верификация ретроспективна и не задерживает начало антибиотиков и родоразрешение.</small>
+    </div>
+    <div class="card">
+      <h3>Что повышает риск</h3>
+      <table>
+        <tr><th>Фактор</th><th>Риск</th></tr>
+        <tr><td>Безводный промежуток ≥12 ч</td><td class="r">×5,8</td></tr>
+        <tr><td>Безводный промежуток ≥18 ч</td><td class="r">×6,9</td></tr>
+        <tr><td>Роды ≥12 ч</td><td class="r">×4,0</td></tr>
+        <tr><td>Второй период ≥2 ч</td><td class="r">×3,7</td></tr>
+        <tr><td>≥3 влагалищных исследований при вскрытых оболочках</td><td class="r">×2–5</td></tr>
+        <tr><td>Колонизация СГБ</td><td class="r">×1,7–7,2</td></tr>
+        <tr><td>Бактериальный вагиноз</td><td class="r">×1,7</td></tr>
+      </table>
+      <small>1–6% всех беременностей, 40–70% преждевременных родов с ПРПО; 85% случаев выявляется в родах. Без родовой деятельности при ПРПО от влагалищного исследования отказываются.</small>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ АНТИБИОТИКИ ═══ -->
+<section id="abx">
+  <div class="card">
+    <h2>Антибиотики при хориоамнионите</h2>
+    <p class="lead">По МР ДЗМ 2026 (лист 2, табл. 10): <b>немедленно</b>, продолжать до 24 ч после родоразрешения. Эмпирически — до результатов посева; перевод на целенаправленную терапию обычно в пределах 48–72 ч.</p>
+    <div class="schemes" id="schemes"></div>
+    <div id="schOut"></div>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <h3>Кесарево на фоне хориоамнионита</h3>
+      <ul>
+        <li>Схема 1 и схема 2 при аллергии — дополнительно <b>метронидазол 500 мг в/в капельно однократно</b>. В схеме 2 метронидазол уже идёт каждые 8 ч; в схеме 1 при аллергии анаэробы покрывает клиндамицин.</li>
+        <li>Пациентка уже получает антибиотики — отдельная периоперационная профилактика не показана: очередная доза за 30–60 мин до разреза; если с прошлой дозы прошло <b>&gt;2 ч</b> — внеочередная доза того же препарата. Вкладка «Введения» посчитает это сама.</li>
+        <li>Интраоперационно повторить дозу при операции дольше 2 периодов полувыведения или кровопотере &gt;1500 мл.</li>
+      </ul>
+      <table>
+        <tr><th>Препарат</th><th>T½, ч</th><th>Повтор через, ч</th></tr>
+        <tr><td>Цефазолин</td><td class="r">2</td><td class="r">4</td></tr>
+        <tr><td>Ампициллин + сульбактам</td><td class="r">1</td><td class="r">2</td></tr>
+        <tr><td>Клиндамицин</td><td class="r">2,5</td><td class="r">5</td></tr>
+      </table>
+      <small>Отсчёт — от введения предыдущей дозы, а не от начала операции.</small>
+    </div>
+    <div class="card">
+      <h3>Когда отменять</h3>
+      <div class="steps">
+        <div><div class="h">Роды через ЕРП</div>Отмена при отсутствии клиники эндометрита в течение 24 ч после родов <span class="lvl a">A / 2</span></div>
+        <div><div class="h">Кесарево</div>Возможно продолжение до 3 сут</div>
+      </div>
+      <h3>Пометки в схемах</h3>
+      <p class="small" style="color:var(--dim)"><span class="bd b2" style="margin:0 4px 0 0">×2</span>ИМТ до беременности &gt;30 кг/м² или увеличенный почечный клиренс — доза β-лактама удваивается.</p>
+      <p class="small" style="color:var(--dim)"><span class="bd bvk" style="margin:0 4px 0 0">ВК</span>Препарат в этой роли не входит в КР — врачебная комиссия со ссылкой на МР и информированное согласие.</p>
+      <p class="small" style="color:var(--dim)"><span class="bd boff" style="margin:0 4px 0 0">OFF</span>Применение вне инструкции — врачебная комиссия и информированное согласие.</p>
+      <h3>Чем МР отличается от КР 776</h3>
+      <ul class="small" style="color:var(--dim)">
+        <li>КР: ампициллин + гентамицин; клиндамицин или ванкомицин + гентамицин; гентамицин также 2 мг/кг, далее 1,5 мг/кг каждые 8 ч.</li>
+        <li>МР делает основой ампициллин/сульбактам + гентамицин 5 мг/кг раз в сутки и вводит схему цефтриаксон + метронидазол.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Сопутствующая терапия</h2>
+    <div class="cols">
+      <div>
+        <h3>Парацетамол — лихорадка</h3>
+        <p>500 мг каждые 4–6 ч, не более 4 г/сут; внутрь, ректально или в/в (в/в — пик через 15 мин). <span class="lvl">B / 2</span></p>
+        <small>Лихорадка в родах сама по себе связана с тахикардией плода, оперативными родами, неонатальной энцефалопатией и судорогами.</small>
+      </div>
+      <div>
+        <h3>Магния сульфат — нейропротекция</h3>
+        <p>4 г в/в за 20–30 мин, затем 1 г/ч до 24 ч. <span class="lvl a">A / 1</span></p>
+        <small>КР 776: 24⁰–33⁶ нед, максимальный эффект до 30⁶. МР ДЗМ 2026 (лист 3): магнезия &lt;32 нед. Противопоказан при миастении и нарушениях проводимости. Родоразрешение ради полного курса не откладывать.</small>
+      </div>
+      <div>
+        <h3>Глюкокортикоиды — профилактика РДС</h3>
+        <p>24⁰–33⁶ нед — рассмотреть. Даже неполный курс снижает риск смерти новорождённого без роста сепсиса. <span class="lvl">C / 3</span></p>
+        <small>Родоразрешение ради полного курса не откладывать.</small>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ ВВЕДЕНИЯ ═══ -->
+<section id="log">
+  <div class="cols">
+    <div class="card">
+      <h2>Следующие дозы</h2>
+      <p class="lead">Нажмите «Введено» у препарата — таймер покажет, когда следующая доза.</p>
+      <div class="f"><label for="l_time">Время введения <small>пусто — сейчас</small></label><input type="time" id="l_time"></div>
+      <div id="giveBtns" class="btns"></div>
+      <div id="timers" style="margin-top:14px"></div>
+    </div>
+    <div class="card">
+      <h2>Журнал</h2>
+      <div id="logList"></div>
+      <div id="csHelp"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ DUCK ═══ -->
+<section id="duck">
+  <div class="card">
+    <h2>Chorio Duck Score</h2>
+    <p class="lead">Пять параметров КТГ и клиники по 0–2. Порог вмешательства — <b>больше 5</b>. Инструмент опережает клинический диагноз: у 70% женщин с тяжёлым исходом лихорадки и тахикардии не было вовсе.</p>
+    <div id="params"></div>
+  </div>
+  <div class="meter">
+    <div class="mtop"><div class="score" id="sc">0<span> / 10</span></div><div class="small" id="scLab">порог &gt;5</div></div>
+    <div class="bar"><i id="fill"></i><div class="th" style="left:55%"></div></div>
+    <div class="mmsg" id="scMsg"></div>
+    <div class="btns"><button class="act ghost sm" id="duckReset">Пересчитать заново</button></div>
+  </div>
+  <div class="cols">
+    <div class="card">
+      <h3>Логика «утки»</h3>
+      <table>
+        <tr><th>Признак</th><th>Что стоит за ним</th><th>Что видно</th></tr>
+        <tr><td><b>Выглядит</b></td><td>Условия для бактерий</td><td>ПРПО, отслойка оболочек, меконий</td></tr>
+        <tr><td><b>Ходит</b></td><td>Рост метаболизма плода</td><td>Прирост базального ритма &gt;10% от исходного</td></tr>
+        <tr><td><b>Крякает</b></td><td>Начало FIRS</td><td>Утрата акцелераций</td></tr>
+        <tr><td><b>Держит плакат</b></td><td>Нейровоспаление</td><td>ZigZag, синусоида, лихорадка матери</td></tr>
+      </table>
+      <small>Прирост базального ритма на 10% соответствует подъёму температуры плода на 1 °C. У 43% плодов с гистологически подтверждённым ХА ритм не превысил 160/мин.</small>
+    </div>
+    <div class="card">
+      <h3>При высоком счёте</h3>
+      <ul>
+        <li>Прекратить наслоение гипоксического стресса: воспалённый мозг плода повреждается при меньшей гипоксии.</li>
+        <li>Если самопроизвольные роды не близки — ускорить родоразрешение, не дожидаясь материнских признаков.</li>
+      </ul>
+      <small>Счёт валидирован ретроспективно на 10 случаях — инструмент клинического мышления, а не стандарт. Chandraharan E, Bolten M. Eur J Med Health Sci. 2024;6(1):1–9 (CC BY 4.0).</small>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ ТАКТИКА ═══ -->
+<section id="tac">
+  <div class="card">
+    <h2>Родоразрешение — в течение 24 ч, независимо от срока</h2>
+    <p class="lead">Антибиотики + активная акушерская тактика. Способ выбирается и реализуется в течение 24 ч от постановки диагноза.</p>
+    <div class="steps">
+      <div><div class="h">&lt; 24 нед</div>Антибиотики · парацетамол</div>
+      <div><div class="h">24⁰ – 33⁶ нед</div>Антибиотики · парацетамол · магния сульфат · глюкокортикоиды — рассмотреть</div>
+      <div><div class="h">≥ 34 нед</div>Антибиотики · парацетамол</div>
+      <div><div class="h">Затем во всех</div>Ускоренное родоразрешение → подтверждение по посеву и гистологии</div>
+    </div>
+  </div>
+  <div class="cols">
+    <div class="card">
+      <h3>Способ</h3>
+      <ul>
+        <li><b>По умолчанию — через естественные родовые пути</b>: индукция или родостимуляция при отсутствии показаний к КС. <span class="lvl a">A / 2</span></li>
+        <li>КС ради укорочения родов не показано: на фоне антибиотиков длительность родов не связана с исходом новорождённого; КС добавляет раневую инфекцию, эндометрит, ВТЭО.</li>
+        <li>При преждевременных родах КС — не метод выбора. <span class="lvl">B / 3</span></li>
+        <li>Слабость родовой деятельности ожидаема (бактерии снижают чувствительность миометрия к окситоцину) — окситоцин в/в. <span class="lvl">B / 3</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Когда КС предпочтительнее</h3>
+      <table>
+        <tr><th>Ситуация</th><th>Решение</th></tr>
+        <tr><td>24–27 нед</td><td>КС — меньше тяжёлых неонатальных осложнений</td></tr>
+        <tr><td>Масса не соответствует сроку, до 31 нед</td><td>КС</td></tr>
+        <tr><td>32–33 нед, масса соответствует</td><td>Вагинальные роды</td></tr>
+        <tr><td>Тазовое предлежание до 32 нед</td><td>КС <span class="lvl">B / 2</span></td></tr>
+      </table>
+      <small>При технической возможности — извлечение плода в оболочках. Стационар 2-й или 3-й группы по сроку; при КС — консультация анестезиолога-реаниматолога.</small>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ СЕРАЯ ЗОНА ═══ -->
+<section id="grey">
+  <div class="card">
+    <h2>«Серая зона» преждевременных родов</h2>
+    <p class="lead">Угроза ПР + интактные оболочки + <b>нет клиники инфекции</b> + изолированно повышенные маркеры. Маркеры — сигнал запустить алгоритм, а не основание для антибиотиков. Слепая эмпирическая терапия не показана.</p>
+    <div id="greyBanner"></div>
+  </div>
+  <div class="cols">
+    <div class="card">
+      <h2>Шкала риска MIAC в родах</h2>
+      <p class="lead">Срок, СРБ и лейкоциты берутся с вкладки «Диагноз».</p>
+      <div class="f"><label for="m_pct">Прокальцитонин</label><input type="number" id="m_pct" data-k="miac.pct" step="0.001" inputmode="decimal" placeholder="—"><span class="u">нг/мл</span></div>
+      <div id="miacList"></div>
+    </div>
+    <div class="card">
+      <h2 id="miacSum">0 баллов</h2>
+      <div class="tier" id="tiers">
+        <div class="t0"><div class="h">0–3 · низкий риск</div>Без клиники антибиотики не показаны. Стандартный мониторинг, интранатальная профилактика СГБ по показаниям.</div>
+        <div class="t1"><div class="h">4–6 · промежуточный</div>КТГ непрерывно, t каждый час, осмотр каждые 2 ч; ИЛ-6 / экспресс-амниоцентез. Неопределённость + ↑ маркеры → консилиум: <b>ампициллин/сульбактам 1,5–3 г <span class="bd b2">×2</span> в/в каждые 6 ч + азитромицин 500 мг в/в раз в сутки</b>.</div>
+        <div class="t2"><div class="h">≥7 · высокий</div>Эмпирическая терапия <b>немедленно</b>, параллельно экспресс-амниоцентез (23–33⁶ нед). При 23⁰–33⁶ нед и ожидаемых родах &gt;24 ч: <b>цефтриаксон 1–2 г <span class="bd b2">×2</span> в/в раз в сутки + кларитромицин 500 мг внутрь каждые 12 ч + метронидазол 500 мг в/в каждые 8 ч</b>.</div>
+      </div>
+      <div class="note amb"><div class="t">≥34 нед или роды ожидаются &lt;6 ч</div>Только интранатальная профилактика СГБ по стандартной схеме; расширенная схема Yoon/Romero нецелесообразна.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Плановая госпитализация 20⁰–33⁶ нед</h2>
+    <p class="lead">&lt;23⁰ — консилиум акушера и неонатолога · 23⁰–33⁶ — рассмотреть амниоцентез · ≥34⁰ — амниоцентез, как правило, не показан.</p>
+    <div class="steps">
+      <div><div class="h">4-А · MIAC подтверждена</div>Посев/ПЦР/Грам (+) и/или ИЛ-6 АЖ ≥11,3 нг/мл с глюкозой &lt;14 мг/дл. Таргетно 7–14 дн <span class="bd bvk">ВК</span>: цефтриаксон 1–2 г <span class="bd b2">×2</span> в/в раз в сутки + кларитромицин 500 мг внутрь каждые 12 ч + метронидазол 500 мг в/в каждые 8 ч. <b>Отмена токолиза.</b> Контрольный амниоцентез через 5–7 дн.</div>
+      <div><div class="h">4-Б · SIAI</div>ИЛ-6 АЖ ≥2,6, посев/ПЦР/Грам отрицательны — ищем причину вне амниона: ИМП, пневмония, аппендицит, тромбоз, аутоиммунные.</div>
+      <div><div class="h">4-В · нет воспаления</div>Стандартное ведение угрозы ПР без антибиотиков.</div>
+      <div><div class="h">4-Г · амниоцентез невозможен</div>СРБ + ПКТ + лейкоформула каждые 6–12 ч, КТГ 2 раза в сутки, t каждые 4 ч. Эмпирически — только по консилиуму с письменным обоснованием: цефтриаксон 1–2 г <span class="bd b2">×2</span> раз в сутки 7–14 дн ± кларитромицин.</div>
+    </div>
+    <small style="margin-top:10px">Во всех ветках: профилактика РДС 24⁰–33⁶ нед · магнезия &lt;32 нед · токолиз кратко, до 48 ч; при подтверждённой внутриамниотической инфекции токолиз противопоказан.</small>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <h3>Пороги маркеров (табл. 5)</h3>
+      <table>
+        <tr><td>СРБ</td><td class="r">≥12,5 мг/л (&lt;28 нед)<br>≥20 мг/л (28–34 нед)</td></tr>
+        <tr><td>Прокальцитонин</td><td class="r">≥0,445 нг/мл (28–33⁶)</td></tr>
+        <tr><td>Лейкоциты</td><td class="r">&gt;15×10⁹/л, п/я &gt;10%</td></tr>
+        <tr><td>ИЛ-6 крови</td><td class="r">&gt;40 пг/мл</td></tr>
+        <tr><td>Шейка (УЗИ)</td><td class="r">&lt;25 мм</td></tr>
+        <tr><td>ИЛ-6 АЖ <span class="bd bvk">ВК</span></td><td class="r">≥2,6 — воспаление<br>≥11,3 — прогноз MIAC</td></tr>
+        <tr><td>Глюкоза АЖ</td><td class="r">&lt;14 мг/дл (0,78 ммоль/л)</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3>После родов</h3>
+      <ul>
+        <li>ЕР, гистология плаценты норма, посев (−) → отмена через 24 ч при отсутствии эндометрита.</li>
+        <li>ЕР, внутриамниотическая инфекция подтверждена → 5 сут или по антибиотикограмме.</li>
+        <li>КС → минимум 5 сут независимо от гистологии.</li>
+        <li>Клинический ХА → до купирования, ≥48 ч после нормализации t.</li>
+      </ul>
+      <small>Гистология плаценты обязательна (Амстердам-2016). Статус серой зоны, балл и начатую терапию — передать неонатологу. Амоксициллин/клавуланат противопоказан (НЭК).</small>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ ПРПО · СГБ · КС ═══ -->
+<section id="other">
+  <div class="card">
+    <h2>ПРПО · недоношенная беременность 22⁰–36⁶ нед</h2>
+    <span class="when">Выжидательная тактика · сразу после диагноза</span>
+    <div class="trio">
+      <div class="c1"><div class="h">Антибиотик выбора</div>
+        <p><b>Схема 1</b> · Амоксициллин 500–1000 мг <span class="bd b2">×2</span> внутрь каждые 8 ч, 5 сут</p>
+        <p><b>Схема 2</b> · Ампициллин + сульбактам 1,5–3 г <span class="bd b2">×2</span><span class="bd bvk">ВК</span> + NaCl 0,9% 20 мл в/в за 3–5 мин каждые 6 ч, 5 сут</p></div>
+      <div class="c3"><div class="h">Аллергия на β-лактамы и/или атипичные (Chlamydia, Ureaplasma)</div>
+        <p><b>Схема 1</b> · Азитромицин 500 мг <span class="bd boff">OFF</span> внутрь, 5 сут</p>
+        <p><b>Схема 2</b> · Азитромицин 500 мг <span class="bd boff">OFF</span> в/в раз в сутки 2 дня, затем внутрь 500 мг раз в сутки 5 сут</p></div>
+    </div>
+    <p class="small" style="color:var(--dim)">С момента диагноза до 10 дней или до родов; завершается с началом родовой деятельности. При КС — до 3 сут после операции. Повторный курс — по клинике, лаборатории и посеву.</p>
+    <div class="note red"><div class="t">Стоп</div>При ПРПО <b>не применять амоксициллин + клавулановую кислоту</b> — высокая частота НЭК у новорождённых.</div>
+    <div class="basis">КР «Преждевременные роды», 2024, ID 331_2; UpToDate, апрель 2026 (табл. 3 МР)</div>
+  </div>
+
+  <div class="card">
+    <h2>Преждевременные роды · СГБ(+) или статус не установлен</h2>
+    <span class="when">С начала родов / излития вод → до окончания родов</span>
+    <div class="trio">
+      <div class="c1"><div class="h">Антибиотик выбора</div>
+        <p><b>Схема 1</b> · Ампициллин + сульбактам 1,5–3 г <span class="bd b2">×2</span> + NaCl 0,9% 20 мл в/в за 3–5 мин каждые 6 ч</p>
+        <p><b>Схема 2</b> · Цефазолин 1 г + NaCl 10 мл в/в за 3–5 мин или 2 г <span class="bd b2">×2</span> + NaCl 50 мл капельно за 20 мин, каждые 6 ч</p></div>
+      <div class="c3"><div class="h">Аллергия на β-лактамы</div>
+        <p><b>Схема 1</b> · Клиндамицин 900 мг + NaCl 150 мл в/в за 30 мин каждые 8 ч</p>
+        <p><b>Схема 2</b> · Ванкомицин 1 г <span class="bd boff">OFF</span> — <b>только при известной устойчивости к клиндамицину</b> — + NaCl 200 мл в/в не менее 1 ч каждые 12 ч</p></div>
+    </div>
+    <p class="small" style="color:var(--dim)">Отрицательный посев на СГБ давностью ≤5 нед — профилактика не нужна; возможен экспресс-тест.</p>
+    <div class="basis">КР «Преждевременные роды», 2024, ID 331_2; КР «Нормальные роды», 2024, ID 636 (табл. 4 МР)</div>
+  </div>
+
+  <div class="card">
+    <h2>Кесарево сечение · плановое и экстренное</h2>
+    <span class="when">Однократно · введение завершить за 30–60 мин до разреза</span>
+    <div class="trio">
+      <div class="c1"><div class="h">Антибиотик выбора</div><p>Цефазолин 1 г + NaCl 10 мл в/в за 3–5 мин или 2 г <span class="bd b2">×2</span> + NaCl 50 мл капельно за 20 мин</p></div>
+      <div class="c2"><div class="h">Альтернатива</div><p>Ампициллин + сульбактам 1,5–3 г <span class="bd b2">×2</span> + NaCl 10 мл в/в за 3–5 мин</p></div>
+      <div class="c3"><div class="h">Аллергия на β-лактамы</div><p>Клиндамицин 600 мг + NaCl 150 мл в/в за 30 мин</p></div>
+    </div>
+    <div class="note teal"><div class="t">+ к любой схеме однократно</div>При ИМТ до беременности &gt;30 · экстренном КС · ПРПО при недоношенной беременности — <b>азитромицин 500 мг</b> <span class="bd bvk">ВК</span> + NaCl 250 мл в/в капельно за 1 ч. При ИМТ ≥35 допустимо продление профилактики до 48 ч от первой дозы.</div>
+    <ul style="margin-top:12px">
+      <li>Экстренное КС: антибиотик как можно раньше или параллельно с началом операции — интервал не повод откладывать разрез.</li>
+      <li>Начинать профилактику после операции нецелесообразно; опоздание с дозой — не повод продлевать.</li>
+      <li>Допустимо не проводить при низком риске: госпитализация до 14 дней, нет инфекции и других факторов.</li>
+      <li>Неосложнённый послеоперационный период — антибиотики не нужны.</li>
+    </ul>
+    <div class="basis">КР «Роды одноплодные, родоразрешение путём кесарева сечения», 2024, ID 639_2 (табл. 11–12 МР)</div>
+  </div>
+
+  <div class="card">
+    <h2>Истмико-цервикальная недостаточность</h2>
+    <h3>Плановый серкляж <span class="when">однократно за 30–60 мин</span></h3>
+    <div class="trio">
+      <div class="c1"><div class="h">Выбор</div><p>Цефазолин 1 г в/в за 3–5 мин или 2 г <span class="bd b2">×2</span> + NaCl 50 мл капельно за 20 мин</p></div>
+      <div class="c2"><div class="h">Альтернатива</div><p>Ампициллин + сульбактам 1,5–3 г <span class="bd b2">×2</span> в/в за 3–5 мин</p></div>
+      <div class="c3"><div class="h">Аллергия</div><p>Клиндамицин 600 мг + NaCl 150 мл за 30 мин</p></div>
+    </div>
+    <h3>Пролабирование плодного пузыря · экстренный серкляж <span class="when">до 10 сут</span></h3>
+    <div class="trio">
+      <div class="c1"><div class="h">Выбор</div><p>Ампициллин + сульбактам 1,5–3 г <span class="bd b2">×2</span> в/в за 10 мин, затем каждые 6 ч, максимум 10 сут</p></div>
+      <div class="c2"><div class="h">Альтернатива</div><p>Цефуроксим 750–1500 мг <span class="bd b2">×2</span> + метронидазол 500 мг <span class="bd bvk">ВК</span>, затем каждые 8 ч 5–7 сут</p></div>
+      <div class="c3"><div class="h">Аллергия</div><p>Клиндамицин 600 мг за 30 мин, затем каждые 8 ч 5–7 сут</p></div>
+    </div>
+    <p class="small" style="color:var(--dim)">ШМ ≤15 мм и/или пролабирование. Перед швом — исключить хориоамнионит. Диагноз ИЦН сам по себе не показание к антибиотикам.</p>
+    <div class="basis">КР «Истмико-цервикальная недостаточность», 2024, ID 671_2 (табл. 2 МР)</div>
+  </div>
+
+  <div class="card">
+    <h3>Скрининг во время беременности</h3>
+    <table>
+      <tr><th>Что</th><th>Когда</th></tr>
+      <tr><td>СГБ в цервикальном канале</td><td class="r">36⁰–37⁶ нед</td></tr>
+      <tr><td>Микроскопия влагалищного мазка</td><td class="r">1-й визит и III триместр</td></tr>
+      <tr><td>Посев средней порции мочи</td><td class="r">1-й визит</td></tr>
+    </table>
+    <small>Подтверждение подтекания вод: тесты выбора — ПСИФР-1 и ПАМГ-1; цитологический даёт &gt;20% ложноотрицательных, нитразиновый — 5–30% ложноположительных.</small>
+  </div>
+</section>
+
+<!-- ═══ МОНИТОРИНГ ═══ -->
+<section id="mon">
+  <div class="cols">
+    <div class="card">
+      <h2>Что и как часто</h2>
+      <table>
+        <tr><th>Исследование</th><th>Частота</th></tr>
+        <tr><td>Термометрия</td><td class="r">каждые 4 ч</td></tr>
+        <tr><td>ОАК и СРБ</td><td class="r">каждые 12 ч до родов</td></tr>
+        <tr><td>Посев отделяемого половых путей</td><td class="r">однократно</td></tr>
+        <tr><td>КТГ в родах</td><td class="r">непрерывно</td></tr>
+        <tr><td>Гистология последа</td><td class="r">обязательно</td></tr>
+      </table>
+      <p>Пороги: лейкоциты <b>&gt;15×10⁹/л</b> вне кортикостероидов, СРБ <b>&gt;5 мг/л</b>.</p>
+      <small>Группа крови и резус — готовность к гемотрансфузии; ВИЧ, сифилис, HBsAg, anti-HCV, если не сдавались 3 месяца.</small>
+    </div>
+    <div class="card">
+      <h2>КТГ: что читать</h2>
+      <p>По КР — тахикардия плода &gt;160/мин и отсутствие акцелераций, хотя сама КР оговаривает, что ни один признак не связан с исходами.</p>
+      <p>Поэтому смотрим шире, по Duck Score: прирост базального ритма <b>&gt;10% от исходного для этого плода</b>, отсутствие цикличности, ZigZag, синусоида, раздражимость миометрия.</p>
+      <small>Плод с исходным ритмом 120, ушедший на 140, по критерию «&gt;160» невидим.</small>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Критерии качества</h2>
+    <p class="lead">Шесть пунктов КР 776, по которым проверяют историю.</p>
+    <div id="qc"></div>
+    <div id="qcOut"></div>
+  </div>
+  <div class="cols">
+    <div class="card"><h3>Риски для новорождённого</h3><p>Сепсис, бронхолёгочная дисплазия, ВЖК, перивентрикулярная лейкомаляция, смерть. Связь с ДЦП противоречива.</p><small>Передать неонатологу: диагноз, время и состав антибиотиков, Duck Score, балл MIAC.</small></div>
+    <div class="card"><h3>Риски для матери</h3><p>КС, атоническое кровотечение, разрыв матки, гемотрансфузия, эндомиометрит, раневая инфекция, тазовый абсцесс, септический тромбофлебит, сепсис.</p></div>
+  </div>
+</section>
+
+<!-- ═══ ЗАПИСЬ ═══ -->
+<section id="rec">
+  <div class="card">
+    <h2>Запись в историю</h2>
+    <p class="lead">Собирается сама из всех вкладок и обновляется на ходу. Это черновик — проверьте перед вставкой.</p>
+    <div class="f"><label for="r_dry">Безводный промежуток</label><input type="number" id="r_dry" data-k="rec.dry" inputmode="decimal" placeholder="—"><span class="u">ч</span></div>
+    <div class="btns"><button class="act" id="copy">Скопировать</button><button class="act ghost" id="reset">Новая пациентка</button></div>
+    <div style="margin-top:12px"><pre class="rec" id="noteOut"></pre></div>
+  </div>
+</section>
+
+<div class="src">
+  Антибиотики — МР ДЗМ «Антибактериальная профилактика/терапия у беременных», НИИОЗММ ДЗМ, 2026 (листы 1–3).
+  Тактика — КР «Инфекции амниотической полости и плодных оболочек (хориоамнионит)», O41.1, ID 776, РОАГ, 2023.
+  Chorio Duck Score — Chandraharan E, Bolten M. Eur J Med Health Sci. 2024;6(1):1–9 (CC BY 4.0).
+  Данные хранятся только в этом браузере. Вспомогательный инструмент: решение принимает врач.
+</div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const KEY='ha-2026';
+const blank=()=>({pt:{wt:'',ht:'',pre:'',gw:'',gd:'',allergy:false,arc:false,renal:false,severe:false,route:''},
+  dx:{t:'',mhr:'',fhr:'',wbc:'',crp:'',disch:false,gks:false},duck:{},scheme:'',log:[],tDx:null,tDel:null,qc:[],
+  miac:{pct:'',band:false,cx:false,bv:false,hx:false,inv:false},rec:{dry:''}});
+let S=blank();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const num=v=>{const x=parseFloat(String(v).replace(',','.'));return isNaN(x)?null:x};
+const fmt=(x,d=1)=>x==null?'—':(+x.toFixed(d)).toString().replace('.',',');
+const get=p=>p.split('.').reduce((o,k)=>o?.[k],S);
+const set=(p,v)=>{const a=p.split('.');let o=S;a.slice(0,-1).forEach(k=>o=o[k]);o[a.at(-1)]=v};
+const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const dur=ms=>{const neg=ms<0;ms=Math.abs(ms);const m=Math.round(ms/60000),h=Math.floor(m/60);return (neg?'−':'')+(h?h+' ч ':'')+(m%60)+' мин'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ── пациентка: производные ── */
+function ctx(){
+  const p=S.pt,wt=num(p.wt),ht=num(p.ht),pre=num(p.pre),gw=num(p.gw);
+  const m2=ht&&ht>100?(ht/100)**2:null;
+  const bmi=wt&&m2?wt/m2:null, bmiPre=pre&&m2?pre/m2:null;
+  const x2=(bmiPre!=null&&bmiPre>30)||p.arc;
+  const ob=bmiPre!=null?bmiPre>30:(bmi!=null&&bmi>30);
+  return {wt,ht,pre,gw,gd:num(p.gd),bmi,bmiPre,x2,ob,cs:p.route==='cs',allergy:p.allergy};
+}
+
+/* ── препараты схем ХА ── */
+const DRUG={
+  amp:c=>({id:'amp',nm:'Ампициллин + сульбактам',ds:c.x2?'3 г':'1,5 г',q:6,b:c.x2?['x2']:[],
+    how:(c.x2?'4 флакона по 0,75 г':'2 флакона по 0,75 г')+' + NaCl 0,9% 20 мл в/в за 3–5 мин',
+    why:c.x2?('Удвоено: '+(c.bmiPre>30?'ИМТ до беременности '+fmt(c.bmiPre):'увеличенный почечный клиренс')):''}),
+  gent:(c,off)=>{const mg=c.wt?Math.round(c.wt*5/10)*10:null;
+    return {id:'gent',nm:'Гентамицин',ds:mg?mg+' мг':'5 мг/кг',q:24,b:[off?'off':'vk'],
+    how:(mg?'5 мг/кг × '+fmt(c.wt)+' кг · '+fmt(mg/40)+' мл раствора 40 мг/мл · ':'')+'+ NaCl 0,9% 300 мл в/в капельно 1–2 ч',
+    why:mg?'':'Введите массу тела на вкладке «Диагноз»'}},
+  cef:c=>{const big=S.pt.severe||c.ob;return {id:'cef',nm:'Цефтриаксон',ds:big?'до 4 г/сут':'2 г',q:24,b:[],
+    how:big?'В/в инфузией; суточная доза до 4 г':'+ NaCl 0,9% 20 мл в/в струйно медленно',
+    why:big?(S.pt.severe?'Тяжёлое течение':'ИМТ >30')+' — суточная доза до 4 г':''}},
+  met8:()=>({id:'met8',nm:'Метронидазол',ds:'500 мг',q:8,b:[],how:'В/в капельно',why:''}),
+  cli:()=>({id:'cli',nm:'Клиндамицин',ds:'900 мг',q:8,b:[],how:'+ NaCl 0,9% 150 мл в/в за 30 мин',why:''}),
+  van:()=>({id:'van',nm:'Ванкомицин',ds:'1 г',q:12,b:[],how:'+ NaCl 0,9% 200 мл в/в капельно, не менее 1 ч',why:''}),
+  met1:()=>({id:'met1',nm:'Метронидазол при КС',ds:'500 мг',q:0,b:[],how:'В/в капельно однократно',why:''})
+};
+const SCH={
+  s1:{nm:'Схема 1',k:'выбор',sub:'Ампициллин/сульбактам + гентамицин',d:c=>[DRUG.amp(c),DRUG.gent(c,false)],cs:true},
+  s2:{nm:'Схема 2',k:'выбор',sub:'Цефтриаксон + метронидазол',d:c=>[DRUG.cef(c),DRUG.met8()],cs:false},
+  a1:{nm:'Аллергия · 1',k:'аллергия на β-лактамы',sub:'Клиндамицин + гентамицин',d:c=>[DRUG.cli(),DRUG.gent(c,true)],cs:false,al:1},
+  a2:{nm:'Аллергия · 2',k:'аллергия на β-лактамы',sub:'Ванкомицин + гентамицин',d:c=>[DRUG.van(),DRUG.gent(c,true)],cs:true,al:1}
+};
+const recScheme=()=>S.pt.allergy?'a1':'s1';
+const curScheme=()=>S.scheme||recScheme();
+const schemeDrugs=c=>{const s=SCH[curScheme()],d=s.d(c);if(s.cs&&c.cs)d.push(DRUG.met1());return d};
+const badge=b=>b==='x2'?'<span class="bd b2">×2</span>':b==='vk'?'<span class="bd bvk">ВК</span>':'<span class="bd boff">OFF</span>';
+const qtxt=q=>q?(q===24?'раз в сутки':'каждые '+q+' ч'):'однократно';
+
+/* ── диагноз ── */
+function dxEval(){
+  const t=num(S.dx.t),mhr=num(S.dx.mhr),fhr=num(S.dx.fhr),wbc=num(S.dx.wbc);
+  const fever=t!=null&&t>=38;
+  const C=[
+    {n:'Тахикардия плода >160/мин',v:fhr!=null&&fhr>160,x:fhr!=null?fhr+'/мин':'нет данных'},
+    {n:'Тахикардия матери ≥100/мин',v:mhr!=null&&mhr>=100,x:mhr!=null?mhr+'/мин':'нет данных'},
+    {n:'Лейкоцитоз >15×10⁹/л',v:!S.dx.gks&&wbc!=null&&wbc>15,x:S.dx.gks?'не учитывается — ГКС':(wbc!=null?fmt(wbc)+'×10⁹/л':'нет данных')},
+    {n:'Гноевидные выделения',v:S.dx.disch,x:S.dx.disch?'есть':'нет'}];
+  const n=C.filter(c=>c.v).length;
+  return {t,fever,C,n,yes:fever&&n>=2};
+}
+function renderDx(){
+  const e=dxEval(),cls=e.yes?'v-yes':(e.fever||e.n>=2?'v-warn':'v-no');
+  let h='<div class="v '+cls+'"><div class="v-t">'+(e.yes?'Критерии клинического хориоамнионита выполнены':
+    e.t==null?'Введите температуру':!e.fever?'Лихорадки ≥38,0 °C нет — по этим критериям диагноз не ставится':
+    'Лихорадка есть, признаков '+e.n+' из нужных 2')+'</div>';
+  h+='<div class="crit"><span class="mk '+(e.fever?'hit':'miss')+'">'+(e.fever?'●':'○')+'</span><span><b>Лихорадка ≥38,0 °C</b> — '+(e.t!=null?fmt(e.t)+' °C':'нет данных')+'</span></div>';
+  e.C.forEach(c=>h+='<div class="crit"><span class="mk '+(c.v?'hit':'miss')+'">'+(c.v?'●':'○')+'</span><span><b>'+c.n+'</b> — '+c.x+'</span></div>');
+  if(e.yes)h+='<div style="margin-top:10px;font-size:14.5px">Антибиотики немедленно — вкладка «Антибиотики». Парацетамол. Родоразрешение в течение 24 ч. Непрерывная КТГ. Послед на гистологию.</div><div class="btns"><button class="act sm" data-go="abx">Открыть схему</button>'+(S.tDx?'':'<button class="act ghost sm" data-now="tDx">Отметить время диагноза</button>')+'</div>';
+  const crp=num(S.dx.crp);
+  if(crp!=null&&crp>5)h+='<div style="margin-top:8px;font-size:14px;color:var(--dim)">СРБ '+fmt(crp)+' мг/л — выше порога 5. Повторить с ОАК через 12 ч.</div>';
+  $('dxOut').innerHTML=h+'</div>';
+
+  const c=ctx();let b='';
+  if(c.bmi!=null||c.bmiPre!=null){
+    b='<div class="note '+(c.x2?'amb':'')+'"><div class="t">ИМТ</div>'+
+      (c.bmiPre!=null?'До беременности <b>'+fmt(c.bmiPre)+'</b> кг/м²':'ИМТ до беременности неизвестен — укажите массу до беременности')+
+      (c.bmi!=null?' · сейчас '+fmt(c.bmi):'')+
+      (c.x2?'<br><b>Доза β-лактама ×2</b>'+(c.bmiPre>30?'':' (почечный клиренс)'):'')+
+      (c.bmiPre==null&&c.bmi>30?'<br>Текущий ИМТ &gt;30 завышен беременностью — критерий удвоения считается по ИМТ до беременности.':'')+'</div>';
+  }
+  $('bmiOut').innerHTML=b;
+  document.querySelectorAll('#routeSeg button').forEach(x=>x.classList.toggle('on',x.dataset.r===S.pt.route));
+}
+
+/* ── хронометраж ── */
+function renderTime(){
+  const now=Date.now();let h='',ck='';
+  $('t_dx').value=S.tDx?hm(S.tDx):'';$('t_del').value=S.tDel?hm(S.tDel):'';
+  if(S.tDx&&!S.tDel){const left=S.tDx+864e5-now;
+    ck+='<div class="cd'+(left<0?' late':'')+'"><span>'+(left<0?'24 ч от диагноза истекли':'до родоразрешения, ≤24 ч')+'</span><b>'+dur(left)+'</b></div>';
+    h+='<div class="note '+(left<3*36e5?'red':'teal')+'"><div class="t">Родоразрешение</div>Диагноз в '+hm(S.tDx)+' · крайний срок '+hm(S.tDx+864e5)+' · осталось <b>'+dur(left)+'</b></div>';}
+  if(S.tDel){const cs=S.pt.route==='cs',end=S.tDel+(cs?3*864e5:864e5),left=end-now;
+    ck+='<div class="cd"><span>'+(cs?'АБ после КС — до 3 сут':'отмена АБ при отсутствии эндометрита')+'</span><b>'+(left>0?dur(left):'можно')+'</b></div>';
+    h+='<div class="note teal"><div class="t">После родов</div>Родоразрешение в '+hm(S.tDel)+(S.tDx?' · через '+dur(S.tDel-S.tDx)+' от диагноза':'')+'. '+
+      (cs?'КС — антибиотики возможно продолжить до 3 сут (до '+hm(end)+', '+new Date(end).toLocaleDateString('ru-RU',{day:'numeric',month:'short'})+').':
+      'ЕРП — отмена в '+hm(end)+' при отсутствии клиники эндометрита.')+(S.pt.route?'':' Укажите способ родоразрешения выше.')+'</div>';}
+  if(S.tDx||S.tDel)h+='<div class="btns"><button class="act ghost sm" id="clrT">Сбросить время</button></div>';
+  $('timeOut').innerHTML=h;$('clock').innerHTML=ck;
+  const c=$('clrT');if(c)c.onclick=()=>{S.tDx=S.tDel=null;upd()};
+}
+
+/* ── антибиотики ── */
+function renderAbx(){
+  const c=ctx(),cur=curScheme(),rec=recScheme();
+  $('schemes').innerHTML=Object.entries(SCH).map(([k,s])=>'<button class="sch'+(s.al?' al':'')+(k===cur?' on':'')+(k===rec?' rec':'')+'" data-s="'+k+'"><span class="k">'+s.k+'</span><b>'+s.nm+'</b>'+s.sub+'</button>').join('');
+  const s=SCH[cur],ds=schemeDrugs(c);
+  let h='';
+  if(c.allergy&&!s.al)h+='<div class="note red"><div class="t">Аллергия на β-лактамы</div>Выбрана схема с β-лактамом. Переключитесь на схему при аллергии.</div>';
+  h+=ds.map((d,i)=>'<div class="drug">'+(i?'<div class="plus" style="grid-column:1/-1">'+(d.id==='met1'?'ПРИ КЕСАРЕВОМ ДОПОЛНИТЕЛЬНО':'ПЛЮС')+'</div>':'')+
+    '<div class="nm">'+d.nm+d.b.map(badge).join('')+'</div><div class="ds">'+d.ds+'</div>'+
+    '<div class="how">'+d.how+'</div><div class="q">'+qtxt(d.q)+'</div>'+
+    (d.why?'<div class="why">'+d.why+'</div>':'')+
+    '<button class="act sm give" data-give="'+d.id+'">Введено</button></div>').join('');
+  if(s.cs&&!c.cs)h+='<p class="small" style="margin-top:8px">При кесаревом сечении к этой схеме добавляется метронидазол 500 мг в/в однократно — отметьте «Кесарево» на вкладке «Диагноз».</p>';
+  const hasG=ds.some(d=>d.id==='gent');
+  if(hasG&&c.wt&&c.ht){const ibw=45.5+0.91*(c.ht-152.4);
+    if(c.wt>1.2*ibw){const adj=ibw+0.4*(c.wt-ibw);
+      h+='<div class="note"><div class="t">Гентамицин и масса тела — справочно, вне МР</div>МР указывает 5 мг/кг без уточнения, расчёт выше — по фактической массе. При выраженном ожирении часть руководств дозирует по скорректированной массе: '+fmt(adj,0)+' кг → '+Math.round(adj*5/10)*10+' мг. Решение — с клиническим фармакологом.</div>';}}
+  if(S.pt.renal)h+='<div class="note red"><div class="t">Сниженная функция почек</div>Дозы МР рассчитаны на нормальную функцию почек. Скорректировать по инструкции'+(hasG?'; гентамицин — с контролем концентрации и креатинина':'')+(ds.some(d=>d.id==='van')?'; ванкомицин — по клиренсу':'')+'.</div>';
+  if(cur==='a2')h+='<div class="note amb"><div class="t">Ванкомицин</div>Инфузия не быстрее чем за 1 ч.</div>';
+  $('schOut').innerHTML=h;
+}
+
+/* ── введения ── */
+const allDrugs=c=>{const m={};Object.values(SCH).forEach(s=>s.d(c).forEach(d=>m[d.id]=d));m.met1=DRUG.met1();return m};
+function give(id){
+  const c=ctx(),d=allDrugs(c)[id];if(!d)return;
+  let t=Date.now();const v=$('l_time').value;
+  if(v){const [H,M]=v.split(':').map(Number),x=new Date();x.setHours(H,M,0,0);if(x.getTime()>Date.now()+6e4)x.setDate(x.getDate()-1);t=x.getTime()}
+  S.log.push({id,nm:d.nm,ds:d.ds,q:d.q,t});S.log.sort((a,b)=>a.t-b.t);$('l_time').value='';
+  upd();flash(id);
+}
+function flash(id){document.querySelectorAll('[data-give="'+id+'"]').forEach(b=>{const o=b.textContent;b.textContent='Записано '+hm(Date.now());setTimeout(()=>b.textContent=o,1400)})}
+function renderLog(){
+  const c=ctx(),ds=schemeDrugs(c),now=Date.now();
+  $('giveBtns').innerHTML=ds.map(d=>'<button class="act sm" data-give="'+d.id+'">'+d.nm+' · '+d.ds+'</button>').join('');
+  const last={};S.log.forEach(e=>last[e.id]=e);
+  const tm=Object.values(last).filter(e=>e.q).map(e=>{const next=e.t+e.q*36e5,left=next-now,pc=Math.min(100,Math.max(0,(now-e.t)/(e.q*36e5)*100));
+    const cl=left<0?'due':left<30*6e4?'soon':'';
+    return '<div class="tm '+cl+'"><div><div class="nm">'+esc(e.nm)+' · '+esc(e.ds)+'</div><div class="meta">последняя '+hm(e.t)+' · следующая '+hm(next)+' · '+qtxt(e.q)+'</div></div>'+
+      '<div class="left">'+(left<0?'просрочено '+dur(-left):dur(left))+'</div><div class="track"><i style="width:'+pc+'%"></i></div></div>'}).join('');
+  $('timers').innerHTML=tm||'<small>Введений пока нет.</small>';
+  $('logList').innerHTML=S.log.length?S.log.slice().reverse().map(e=>'<div class="logrow"><span class="tt">'+hm(e.t)+'</span><span>'+esc(e.nm)+' '+esc(e.ds)+'</span><button class="x" data-del="'+e.t+'" aria-label="Удалить запись">×</button></div>').join(''):'<small>Пусто.</small>';
+  // КС на фоне терапии
+  let h='';
+  if(c.cs&&!S.tDel){
+    const bl=S.log.filter(e=>['amp','cef','cli','van'].includes(e.id)).at(-1);
+    h='<div class="note '+(bl&&now-bl.t>2*36e5?'red':'teal')+'"><div class="t">Кесарево на фоне антибиотиков</div>'+
+      (bl?'Последняя доза '+esc(bl.nm)+' в '+hm(bl.t)+', прошло '+dur(now-bl.t)+'. '+(now-bl.t>2*36e5?'<b>Больше 2 ч — внеочередная доза того же препарата за 30–60 мин до разреза.</b>':'Отдельная профилактика не нужна; очередная доза — за 30–60 мин до разреза.'):'Введений основного препарата нет в журнале.')+
+      (SCH[curScheme()].cs?' Плюс метронидазол 500 мг однократно.':'')+'</div>';
+  }
+  $('csHelp').innerHTML=h;
+}
+
+/* ── Duck Score ── */
+const P=[
+ {k:'base',n:'Базальный ритм — рост метаболизма',o:['Соответствует сроку, прироста от начала записи нет','Прирост <10% от начала записи','Не соответствует сроку · прирост >10% · любой прирост при отсутствии цикличности, ZigZag или синусоиде · прогрессирующее снижение']},
+ {k:'neuro',n:'Нейровоспаление',o:['Вариабельность 5–25, цикличность есть, синусоиды нет','<5 или >25 (ZigZag) менее 2 мин · нет цикличности >50 мин · синусоида <20 мин на повышенном ритме','<5 или >25 более 2 мин или повторный ZigZag · нет цикличности >20 мин на повышенном ритме · синусоида >20 мин']},
+ {k:'mec',n:'Меконий',o:['Нет','Есть при нормальной КТГ','Есть на фоне повышенного ритма и/или нейровоспаления']},
+ {k:'myo',n:'Раздражимость миометрия (токо)',o:['Нет','Есть без изменений на КТГ','Есть на фоне повышенного ритма, мекония или нейровоспаления']},
+ {k:'mat',n:'Мать',o:['Ни тахикардии, ни лихорадки','Тахикардия без лихорадки','Лихорадка']}];
+$('params').innerHTML=P.map(p=>'<div class="param"><div class="pn"><span>'+p.n+'</span><span class="pts" id="pt_'+p.k+'">—</span></div><div class="opts">'+
+  p.o.map((o,i)=>'<label class="opt" data-k="'+p.k+'" data-v="'+i+'"><input type="radio" name="dk_'+p.k+'"><span class="k">'+i+'</span><span>'+esc(o)+'</span></label>').join('')+'</div></div>').join('');
+const duckT=()=>{let s=0,n=0;for(const k in S.duck){s+=S.duck[k];n++}return {s,n}};
+function renderDuck(){
+  document.querySelectorAll('.opt').forEach(x=>{const on=S.duck[x.dataset.k]===+x.dataset.v;x.classList.toggle('sel',on);x.querySelector('input').checked=on});
+  P.forEach(p=>$('pt_'+p.k).textContent=p.k in S.duck?S.duck[p.k]+' б.':'—');
+  const d=duckT();
+  $('sc').innerHTML=d.s+'<span> / 10</span>';
+  $('fill').style.width=d.s*10+'%';$('fill').style.background=d.s>5?'var(--red)':d.s>=4?'var(--amber)':'var(--ok)';
+  $('scLab').textContent=d.n<5?'заполнено '+d.n+' из 5':'порог >5';
+  $('scMsg').innerHTML=d.n<5?'Отметьте все пять параметров — сейчас счёт неполный.':
+    d.s>5?'<b style="color:var(--red)">Больше 5.</b> Оценить контекст и ускорить родоразрешение, если самопроизвольные роды не близки.':
+    d.s>=4?'<b style="color:var(--amber)">Пограничный.</b> Пересчитать через 30–60 мин; динамика важнее точки.':
+    '<b style="color:var(--ok)">Ниже порога.</b> Наблюдение, пересчёт при изменении картины.';
+}
+
+/* ── MIAC ── */
+const MI=[{k:'band',n:'Палочкоядерные >10% (вместе с лейкоцитами >15)',p:1,auto:1},{k:'cx',n:'ШМ <15 мм или быстрое открытие',p:2},{k:'bv',n:'Бактериальный вагиноз / посев на Ureaplasma (+)',p:2},{k:'hx',n:'ПР в анамнезе с гистологическим ХА',p:1},{k:'inv',n:'ИМТ >30, инвазивные процедуры',p:1}];
+$('miacList').innerHTML='<div id="miacAuto"></div>'+MI.map(m=>'<label class="chk"><input type="checkbox" id="m_'+m.k+'" data-k="miac.'+m.k+'"><span>'+m.n+'</span><span class="pt">+'+m.p+'</span></label>').join('');
+function miac(){
+  const c=ctx(),crp=num(S.dx.crp),wbc=num(S.dx.wbc),pct=num(S.miac.pct),gw=c.gw;
+  const thr=gw==null?null:gw<28?12.5:gw<=34?20:null;
+  const A=[
+    {n:'Срок <28 нед',p:2,v:gw!=null&&gw<28,x:gw!=null?gw+' нед':'срок не указан'},
+    {n:'СРБ ≥'+(thr?fmt(thr):'12,5 / 20')+' мг/л',p:2,v:crp!=null&&thr!=null&&crp>=thr,x:crp!=null?fmt(crp)+' мг/л'+(thr==null&&gw!=null?' · порог для >34 нед не задан':''):'нет данных'},
+    {n:'Прокальцитонин ≥0,445 нг/мл',p:2,v:pct!=null&&pct>=0.445,x:pct!=null?fmt(pct,3)+' нг/мл':'нет данных'}];
+  let s=A.reduce((a,x)=>a+(x.v?x.p:0),0);
+  if(S.miac.band&&wbc!=null&&wbc>15)s+=1;
+  ['cx','bv','hx','inv'].forEach(k=>{if(S.miac[k])s+=MI.find(m=>m.k===k).p});
+  return {A,s,wbc};
+}
+function renderGrey(){
+  const m=miac(),e=dxEval();
+  $('miacAuto').innerHTML=m.A.map(a=>'<div class="chk" style="cursor:default"><span class="mk '+(a.v?'hit':'miss')+'">'+(a.v?'●':'○')+'</span><span>'+a.n+'<small>'+a.x+' · авто</small></span><span class="pt">+'+a.p+'</span></div>').join('')+
+    '<div class="chk" style="cursor:default"><span class="mk '+(m.wbc>15?'hit':'miss')+'">'+(m.wbc>15?'●':'○')+'</span><span>Лейкоциты >15×10⁹/л<small>'+(m.wbc!=null?fmt(m.wbc)+'×10⁹/л':'нет данных')+' · авто; балл только вместе с п/я сдвигом</small></span></div>';
+  $('miacSum').textContent=m.s+' '+(m.s%10===1&&m.s!==11?'балл':(m.s%10>=2&&m.s%10<=4&&(m.s<10||m.s>20))?'балла':'баллов');
+  const ti=m.s>=7?2:m.s>=4?1:0;
+  document.querySelectorAll('#tiers>div').forEach((d,i)=>d.classList.toggle('on',i===ti));
+  $('greyBanner').innerHTML=e.yes||e.fever?'<div class="note red"><div class="t">'+(e.yes?'Есть клиника хориоамнионита':'Есть лихорадка ≥38')+'</div>Это уже не серая зона: антибиотики по схеме ХА, приоритет — родоразрешение.<div class="btns"><button class="act sm" data-go="abx">Схема ХА</button></div></div>':'';
+}
+
+/* ── критерии качества ── */
+const QC=['Срок беременности определён по последней менструации и УЗИ','Исследованы лейкоциты крови и СРБ','Выполнен посев отделяемого половых путей','Родоразрешение в течение 24 ч после диагноза','Патологоанатомическое исследование последа','Проведена антибактериальная терапия'];
+$('qc').innerHTML=QC.map((q,i)=>'<label class="chk"><input type="checkbox" id="qc_'+i+'" data-qc="'+i+'"><span>'+q+'</span></label>').join('');
+function autoQC(){const a=[];const c=ctx(),wbc=num(S.dx.wbc),crp=num(S.dx.crp);
+  if(c.gw!=null)a.push(0);if(wbc!=null&&crp!=null)a.push(1);if(S.tDx&&S.tDel&&S.tDel-S.tDx<=864e5)a.push(3);if(S.log.length)a.push(5);return a}
+function renderQC(){
+  const au=autoQC();let n=0;
+  QC.forEach((q,i)=>{const on=!!S.qc[i]||au.includes(i);$('qc_'+i).checked=on;if(on)n++});
+  $('qcOut').innerHTML='<div class="v '+(n===6?'v-no':'v-warn')+'"><div class="v-t">'+n+' из 6</div>'+(n===6?'Все критерии закрыты.':'Не закрыто: '+(6-n)+'. Часть пунктов отмечается сама по введённым данным.')+'</div>';
+}
+
+/* ── запись ── */
+function note(){
+  const c=ctx(),e=dxEval(),d=duckT(),dry=num(S.rec.dry),L=[];
+  L.push('ХОРИОАМНИОНИТ (O41.1)');
+  if(c.gw!=null)L.push('Срок беременности: '+c.gw+' нед'+(c.gd!=null?' '+c.gd+' дн':''));
+  if(dry!=null)L.push('Безводный промежуток: '+fmt(dry)+' ч'+(dry>=18?' (риск ХА ×6,9)':dry>=12?' (риск ХА ×5,8)':''));
+  if(c.wt)L.push('Масса '+fmt(c.wt)+' кг'+(c.ht?', рост '+fmt(c.ht,0)+' см':'')+(c.bmiPre!=null?', ИМТ до беременности '+fmt(c.bmiPre):'')+(c.bmi!=null?', ИМТ '+fmt(c.bmi):''));
+  if(S.pt.allergy)L.push('Аллергия на β-лактамы.');
+  if(S.tDx)L.push('Диагноз установлен в '+hm(S.tDx)+'.');
+  L.push('','ОБЪЕКТИВНО');
+  const t=e.t,mhr=num(S.dx.mhr),fhr=num(S.dx.fhr),wbc=num(S.dx.wbc),crp=num(S.dx.crp);
+  if(t!=null)L.push('  t тела '+fmt(t)+' °C');if(mhr!=null)L.push('  ЧСС матери '+mhr+'/мин');if(fhr!=null)L.push('  ЧСС плода '+fhr+'/мин');
+  if(wbc!=null)L.push('  Лейкоциты '+fmt(wbc)+'×10⁹/л'+(wbc>15?' — выше порога 15':'')+(S.dx.gks?' (на фоне ГКС)':''));
+  if(crp!=null)L.push('  СРБ '+fmt(crp)+' мг/л'+(crp>5?' — выше порога 5':''));
+  if(S.dx.disch)L.push('  Гноевидные выделения из половых путей');
+  L.push('','Критерии КР 776: лихорадка ≥38,0 °C '+(e.fever?'ЕСТЬ':'нет')+', дополнительных признаков '+e.n+' (необходимо ≥2)'+(e.yes?' — клинический хориоамнионит.':'.'));
+  if(d.n)L.push('Chorio Duck Score: '+d.s+'/10'+(d.n<5?' (заполнено '+d.n+' из 5)':'')+(d.s>5?' — выше порога 5':''));
+  L.push('','НАЗНАЧЕНО (МР ДЗМ 2026, '+SCH[curScheme()].nm.toLowerCase()+')');
+  schemeDrugs(c).forEach(x=>L.push('  '+x.nm+' '+x.ds+' — '+x.how.replace(/<[^>]+>/g,'')+', '+qtxt(x.q)+(x.b.includes('vk')?' [ВК]':x.b.includes('off')?' [off-label, ВК]':'')));
+  if(e.fever)L.push('  Парацетамол 500 мг каждые 4–6 ч, не более 4 г/сут');
+  if(c.gw!=null&&c.gw>=24&&c.gw<34){L.push('  Магния сульфат 4 г в/в за 20–30 мин, далее 1 г/ч до 24 ч — нейропротекция');L.push('  Профилактика РДС — рассмотреть; родоразрешение не откладывать');}
+  L.push('  Непрерывная КТГ; термометрия каждые 4 ч; ОАК и СРБ каждые 12 ч до родоразрешения','  Посев отделяемого половых путей — однократно','  Послед — на патологоанатомическое исследование');
+  if(S.log.length){L.push('','ВВЕДЕНО');S.log.forEach(x=>L.push('  '+hm(x.t)+' — '+x.nm+' '+x.ds));}
+  L.push('','ПЛАН: родоразрешение в течение 24 ч от постановки диагноза'+(S.tDx?' (до '+hm(S.tDx+864e5)+' '+new Date(S.tDx+864e5).toLocaleDateString('ru-RU',{day:'numeric',month:'short'})+')':'')+'; через естественные родовые пути при отсутствии показаний к КС.');
+  if(S.tDel)L.push('Родоразрешение в '+hm(S.tDel)+(S.pt.route==='cs'?' путём КС.':S.pt.route==='vag'?' через ЕРП.':'.'));
+  L.push(S.pt.route==='cs'?'Антибиотики после КС — возможно продолжение до 3 сут.':'Антибиотики отменить после родов при отсутствии клиники эндометрита в течение 24 ч.');
+  if(S.pt.allergy||SCH[curScheme()].d(c).some(x=>x.b.length))L.push('Назначение препаратов с пометкой ВК/off-label — через врачебную комиссию, с информированным согласием.');
+  $('noteOut').textContent=L.join('\n');
+}
+
+/* ── шапка: сводка пациентки ── */
+function renderBar(){
+  const c=ctx(),e=dxEval(),a=[];
+  if(c.gw!=null)a.push('<b>'+c.gw+(c.gd!=null?'⁺'+c.gd:'')+'</b> нед');
+  if(c.wt)a.push('<b>'+fmt(c.wt)+'</b> кг');
+  if(c.bmiPre!=null)a.push('ИМТ до бер. <b>'+fmt(c.bmiPre)+'</b>');
+  if(c.x2)a.push('<span class="flag">β-лактам ×2</span>');
+  if(S.pt.allergy)a.push('<span class="flag">аллергия на β-лактамы</span>');
+  if(e.yes)a.push('<span class="flag">ХА: критерии выполнены</span>');
+  a.push(SCH[curScheme()].nm);
+  $('ptbar').innerHTML=a.join(' · ');
+}
+
+/* ── связка ── */
+function fill(){document.querySelectorAll('[data-k]').forEach(el=>{const v=get(el.dataset.k);if(el.type==='checkbox')el.checked=!!v;else el.value=v??''})}
+function upd(){save();renderDx();renderTime();renderAbx();renderLog();renderDuck();renderGrey();renderQC();note();renderBar()}
+
+document.addEventListener('input',ev=>{const el=ev.target;if(!el.dataset.k)return;
+  const old=S.pt.allergy;set(el.dataset.k,el.type==='checkbox'?el.checked:el.value);
+  if(el.dataset.k==='pt.allergy'&&old!==S.pt.allergy)S.scheme='';
+  upd()});
+document.addEventListener('change',ev=>{const el=ev.target;
+  if(el.dataset.qc!=null){S.qc[+el.dataset.qc]=el.checked;upd()}
+  if(el.id==='t_dx'||el.id==='t_del'){const k=el.id==='t_dx'?'tDx':'tDel';
+    if(!el.value)S[k]=null;else{const [H,M]=el.value.split(':').map(Number),x=new Date();x.setHours(H,M,0,0);if(x.getTime()>Date.now()+6e4)x.setDate(x.getDate()-1);S[k]=x.getTime()}upd()}});
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('button,label.opt');if(!b)return;
+  if(b.dataset.now){S[b.dataset.now]=Date.now();upd()}
+  else if(b.dataset.go)go(b.dataset.go);
+  else if(b.dataset.s){S.scheme=b.dataset.s;upd()}
+  else if(b.dataset.give)give(b.dataset.give);
+  else if(b.dataset.del){S.log=S.log.filter(e=>e.t!==+b.dataset.del);upd()}
+  else if(b.dataset.r!=null&&b.closest('#routeSeg')){S.pt.route=b.dataset.r;upd()}
+  else if(b.classList.contains('opt')){ev.preventDefault();const k=b.dataset.k,v=+b.dataset.v;if(S.duck[k]===v)delete S.duck[k];else S.duck[k]=v;upd()}
+});
+$('duckReset').onclick=()=>{S.duck={};upd()};
+$('copy').onclick=()=>{const b=$('copy');try{navigator.clipboard.writeText($('noteOut').textContent).then(()=>{b.textContent='Скопировано';setTimeout(()=>b.textContent='Скопировать',1600)},()=>b.textContent='Не удалось — выделите текст вручную')}catch(e){b.textContent='Выделите текст вручную'}};
+let armed=0;
+$('reset').onclick=()=>{const b=$('reset');if(!armed){armed=1;b.textContent='Точно стереть всё? Нажмите ещё раз';setTimeout(()=>{armed=0;b.textContent='Новая пациентка'},3500);return}
+  armed=0;b.textContent='Новая пациентка';S=blank();fill();upd();go('dx')};
+
+/* ── вкладки ── */
+const TABS=[...document.querySelectorAll('.tab')].map(t=>t.dataset.t);
+function go(t,push=true){if(!TABS.includes(t))t='dx';
+  document.querySelectorAll('.tab').forEach(x=>{x.classList.toggle('on',x.dataset.t===t);if(x.dataset.t===t)x.scrollIntoView({inline:'center',block:'nearest'})});
+  document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('on',s.id===t));
+  if(push&&location.hash!=='#'+t)history.replaceState(null,'','#'+t);
+  window.scrollTo({top:0});}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>go(b.dataset.t));
+addEventListener('hashchange',()=>go(location.hash.slice(1),false));
+
+/* ── старт ── */
+function start(d){
+  let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  const src=d&&d.pt?d:saved;
+  if(src){const b=blank();S=Object.assign(b,src,{pt:{...b.pt,...src.pt},dx:{...b.dx,...src.dx},miac:{...b.miac,...src.miac},rec:{...b.rec,...src.rec}})}
+  fill();upd();go(location.hash.slice(1),false);
+  setInterval(()=>{renderTime();renderLog()},20000);
+}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
